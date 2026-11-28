@@ -10,7 +10,6 @@
 - A **Core Lightning** node (`lightningd`) running mainnet, with an auto-created wallet on first start.
 - A **Web UI** (CLN Application) for managing channels, payments, and invoices, with its own generated password.
 - A **gRPC** interface and (when enabled) a **CLNrest** REST interface for wallet apps such as Zeus.
-- An optional **Clams Websocket** endpoint for Clams Remote.
 - A bundled set of plugins built into the image: **CLBOSS** (automated channel management, which rebalances through the bundled **xrebalance** plugin), **Sling** (channel rebalancing), and **TEOS** for watchtower client and server functionality.
 - A required dependency on **Bitcoin** — install and fully sync Bitcoin first; CLN will not start without it.
 
@@ -29,7 +28,6 @@
 - **Peer** — the Lightning peer-to-peer port; share this address with peers who want to open channels with you.
 - **grpc** — the gRPC API for apps and plugins that prefer typed RPC.
 - **CLNrest** — REST API. Its address carries no credential: a wallet also needs a rune, which **Show CLNrest Connection** adds for you, or one from **Create Rune**. The scheme tells wallets like Zeus which protocol to use: `clnrest+http://` for plain-HTTP addresses (use this for Tor onion addresses — Tor already encrypts) and `clnrest+https://` for SSL addresses (LAN/clearnet).
-- **Clams Websocket** — websocket endpoint for Clams Remote, shown when the `clams-remote-websocket` option is on.
 - **TEOS Watchtower** — present only when the watchtower server is enabled.
 
 If you publish the **Peer** interface through StartTunnel to keep your home IP private, send Core Lightning's outbound traffic through that tunnel too. Connections Core Lightning opens itself, to the peers it connects to and opens channels with, otherwise leave through your home router, so those peers see your home IP. In Tor-only mode this doesn't apply. If you use the tunnel for another reason, such as a port your router can't forward, there is nothing to change.
@@ -41,7 +39,7 @@ If you publish the **Peer** interface through StartTunnel to keep your home IP p
 - **Show CLNrest Connection** — show each CLNrest address with your node's unrestricted rune attached, as text to copy or a QR code to scan, for connecting a wallet such as Zeus. Anyone holding it can spend your funds, so give it only to a wallet you trust; for an app that needs less, use **Create Rune** instead. Available while CLNrest is enabled in **Plugins**.
 - **Create Rune** — generate a rune for an app. **Read-only** lets it view the node but not spend from or change it. **Custom restrictions** takes the restrictions an app asks for, as a JSON array: if the app gives you a `lightning-cli createrune` command, copy what is inside the quotes after `restrictions=`. **Unrestricted** gives full control, funds included, so give it only to an app you trust.
 - **Revoke All Runes** — blacklist every rune this node has issued, so none of them can authenticate again. Run it if a rune may have been copied or exposed, or if an app with RPC access to your node may have created one without your knowledge — for example if you run BTCPay Server, which reaches Core Lightning over its admin RPC socket and shipped an actively exploited vulnerability in versions before 2.4.2. Core Lightning restarts afterwards to issue the web UI a fresh rune; re-issue any other integration's rune with **Create Rune**.
-- **General Settings** — set alias, color, fee base and rate, minimum channel capacity, funding confirmations, Tor-only mode, Clams Websocket, a custom external host, and the Bitcoin retry timeout.
+- **General Settings** — set alias, color, fee base and rate, minimum channel capacity, funding confirmations, Tor-only mode, a custom external host, and the Bitcoin retry timeout.
   - **Bitcoin Retry Timeout** is how long Core Lightning keeps retrying Bitcoin before it shuts down with "The Bitcoin backend died". The default is 60 seconds; raise it if that happens while Bitcoin is busy, such as during a reindex.
   - **Custom External Host** announces an external tunnel or VPN endpoint, as your node's public address. It is announced in place of any public IP StartOS detects, so peers are not handed the home IP the tunnel exists to hide; your Tor address is still announced. Core Lightning resolves the name once at startup, so restart it if the endpoint moves to a new address. Nothing is announced while Tor-only mode is on, because Core Lightning cannot resolve a hostname with every connection forced through the proxy — a failing **Custom External Host** health check appears while both are set, to tell you so.
 - **Plugins** — enable or disable CLNrest, Sling, and CLBOSS, with sub-settings for CLBOSS (min on-chain reserve, auto-close, zero base fee, channel size limits).

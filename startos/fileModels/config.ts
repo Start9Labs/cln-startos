@@ -7,7 +7,6 @@ import {
   grpcPort,
   peerPort,
   rpcFile,
-  websocketPort,
   wsPort,
 } from '../utils'
 
@@ -186,13 +185,6 @@ export const fullConfigSpec = InputSpec.of({
     ),
     footnote: `${i18n('Default')}: false`,
   }),
-  'clams-remote-websocket': Value.toggle({
-    name: i18n('Clams Remote'),
-    default: false,
-    description: i18n(
-      'Accept incoming connections on port 7272, allowing Clams Remote to connect to Core Lightning.',
-    ),
-  }),
   'custom-external-host': Value.text({
     name: i18n('Custom External Host'),
     default: null,
@@ -346,7 +338,6 @@ export function fileToForm(
     alias,
     rgb,
     'always-use-proxy': alwaysUseProxy,
-    'bind-addr': bindAddr,
     'fee-base': feeBase,
     'fee-per-satoshi': feePerSatoshi,
     'min-capacity-sat': minCapacitySat,
@@ -362,7 +353,6 @@ export function fileToForm(
     alias,
     color: rgb,
     'tor-only': alwaysUseProxy === undefined ? null : alwaysUseProxy === 'true',
-    'clams-remote-websocket': bindAddr?.includes(`ws::${websocketPort}`),
     'fee-base': feeBase,
     'fee-rate': feePerSatoshi,
     'min-capacity': minCapacitySat,
@@ -382,7 +372,6 @@ function formToFile(
     alias,
     color,
     'tor-only': torOnly,
-    'clams-remote-websocket': clamsRemote,
     'fee-base': feeBase,
     'fee-rate': feeRate,
     'min-capacity': minCapacity,
@@ -424,11 +413,7 @@ function formToFile(
     // Network
     'always-use-proxy':
       torOnly == null ? undefined : torOnly ? 'true' : 'false',
-    'bind-addr': [
-      `:${peerPort}`,
-      `ws::${wsPort}`,
-      ...(clamsRemote ? [`ws::${websocketPort}`] : []),
-    ],
+    'bind-addr': [`:${peerPort}`, `ws::${wsPort}`],
 
     // Channels
     'fee-base': feeBase ?? undefined,

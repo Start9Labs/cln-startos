@@ -25,8 +25,6 @@ const dict = {
   'gRPC is a Rust-based plugin that provides a standardized API that apps, plugins, and other tools could use to interact with Core Lightning securely.': 20,
   CLNrest: 21,
   'CLNRest is a lightweight Python-based built-in Core Lightning plugin (from v23.08) that transforms RPC calls into a REST service.': 22,
-  'Clams Websocket': 23,
-  'Websocket endpoint for Clams Remote.': 24,
   'TEOS Watchtower': 25,
   'The Eye of Satoshi is a Lightning watchtower compliant with BOLT13, written in Rust.': 26,
 
@@ -138,8 +136,6 @@ const dict = {
   'Must be a valid 6 digit hexadecimal RGB value. The first two digits are red, the middle two are green, and the final two are blue.': 105,
   'Tor Only': 106,
   'Only use tor connections.  This increases privacy, at the cost of some performance and reliability.  <b>Default: False</b>': 107,
-  'Clams Remote': 108,
-  'Accept incoming connections on port 7272, allowing Clams Remote to connect to Core Lightning.': 109,
   'Routing Base Fee': 112,
   'The base fee in millisatoshis you will charge for forwarding payments on your channels.  <b>Default: 1000</b>': 113,
   'Routing Fee Rate': 114,

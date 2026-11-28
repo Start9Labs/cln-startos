@@ -22,7 +22,6 @@ export const config = sdk.Action.withInput(
     alias: true,
     color: true,
     'tor-only': true,
-    'clams-remote-websocket': true,
     'custom-external-host': true,
     'fee-base': true,
     'fee-rate': true,

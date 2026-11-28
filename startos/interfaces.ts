@@ -8,7 +8,6 @@ import {
   clnrestPort,
   watchtowerPort,
   grpcPort,
-  websocketPort,
 } from './utils'
 
 // Host ids (the `sdk.MultiHost.of` groups) for the hosts we look up via
@@ -97,15 +96,8 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
   const grpcReceipt = await grpcMultiOrigin.export([grpc])
   receipts.push(grpcReceipt)
 
-  const conf = await clnConfig
-    .read((c) => ({
-      clnrest: c.clnrest,
-      'clams-remote-websocket': c['clams-remote-websocket'],
-    }))
-    .const(effects)
-
   // clnrest
-  if (conf?.clnrest) {
+  if (await clnConfig.read((c) => c.clnrest).const(effects)) {
     const clnrestMulti = sdk.MultiHost.of(effects, clnrestHostId)
     // clnrest is forced to plaintext (clnrest-protocol=http in the config) so
     // that a plain-HTTP endpoint exists for Tor onion services — Tor already
@@ -136,28 +128,6 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
     })
     const clnrestReceipt = await clnrestMultiOrigin.export([clnrest])
     receipts.push(clnrestReceipt)
-  }
-
-  // websocket (clams)
-  if (conf?.['clams-remote-websocket']) {
-    const websocketMulti = sdk.MultiHost.of(effects, 'websocket')
-    const websocketMultiOrigin = await websocketMulti.bindPort(websocketPort, {
-      protocol: 'http',
-      preferredExternalPort: websocketPort,
-    })
-    const websocket = sdk.createInterface(effects, {
-      name: i18n('Clams Websocket'),
-      id: 'websocket',
-      description: i18n('Websocket endpoint for Clams Remote.'),
-      type: 'api',
-      masked: false,
-      schemeOverride: null,
-      username: null,
-      path: '',
-      query: {},
-    })
-    const websocketReceipt = await websocketMultiOrigin.export([websocket])
-    receipts.push(websocketReceipt)
   }
 
   const watchtowerServerEnabled = await storeJson
