@@ -1,19 +1,16 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
-import { sdk } from '../sdk'
 
 export const current = VersionInfo.of({
-  version: '26.6.10:14',
+  version: '26.6.10:15',
   releaseNotes: {
-    en_US: `- Removes the Clams Remote setting and the Clams Websocket interface, since Clams Remote is no longer maintained. Core Lightning stops listening on port 7272, and the Clams Websocket host is retired: its external ports are released, and any domain you attached to it is removed.`,
-    es_ES: `- Elimina el ajuste Clams Remote y la interfaz Clams Websocket, ya que Clams Remote ya no se mantiene. Core Lightning deja de escuchar en el puerto 7272 y se retira el host Clams Websocket: se liberan sus puertos externos y se elimina cualquier dominio que le hayas asociado.`,
-    de_DE: `- Entfernt die Einstellung Clams Remote und die Schnittstelle Clams Websocket, da Clams Remote nicht mehr gepflegt wird. Core Lightning lauscht nicht mehr auf Port 7272, und der Host Clams Websocket wird entfernt: Seine externen Ports werden freigegeben, und jede ihm zugeordnete Domain wird gelöscht.`,
-    pl_PL: `- Usuwa ustawienie Clams Remote i interfejs Clams Websocket, ponieważ Clams Remote nie jest już utrzymywany. Core Lightning przestaje nasłuchiwać na porcie 7272, a host Clams Websocket zostaje usunięty: jego porty zewnętrzne są zwalniane, a przypisane do niego domeny są usuwane.`,
-    fr_FR: `- Supprime le réglage Clams Remote et l’interface Clams Websocket, Clams Remote n’étant plus maintenu. Core Lightning cesse d’écouter sur le port 7272 et l’hôte Clams Websocket est retiré : ses ports externes sont libérés et tout domaine que vous lui avez associé est supprimé.`,
+    en_US: `- Fixes Clearnet VPN reply routing so clients connecting to Core Lightning over gRPC or TEOS Watchtower from LAN, .local, Tailscale, StartTunnel, or WAN can reach the node while the tunnel is active, without allowing outbound node traffic to bypass the tunnel.`,
+    es_ES: `- Corrige el enrutamiento de respuestas de la VPN de clearnet para que los clientes que se conectan a Core Lightning por gRPC o TEOS Watchtower desde la red local, .local, Tailscale, StartTunnel o WAN puedan comunicarse con el nodo mientras el túnel está activo, sin permitir que el tráfico saliente del nodo evite el túnel.`,
+    de_DE: `- Behebt das Antwort-Routing beim Clearnet-VPN, sodass Clients, die sich über gRPC oder TEOS Watchtower aus dem LAN, über .local, Tailscale, StartTunnel oder WAN mit Core Lightning verbinden, den Node auch bei aktivem Tunnel erreichen, ohne dass ausgehender Node-Traffic den Tunnel umgehen kann.`,
+    pl_PL: `- Naprawia routing odpowiedzi Clearnet VPN, dzięki czemu klienci łączący się z Core Lightning przez gRPC lub TEOS Watchtower z sieci LAN, .local, Tailscale, StartTunnel lub WAN mogą łączyć się z węzłem przy aktywnym tunelu, bez możliwości omijania tunelu przez ruch wychodzący węzła.`,
+    fr_FR: `- Corrige le routage des réponses du VPN clearnet afin que les clients se connectant à Core Lightning via gRPC ou TEOS Watchtower depuis le réseau local, .local, Tailscale, StartTunnel ou le WAN puissent joindre le nœud lorsque le tunnel est actif, sans permettre au trafic sortant du nœud de contourner le tunnel.`,
   },
   migrations: {
-    up: async ({ effects }) => {
-      await sdk.MultiHost.of(effects, 'websocket').retire()
-    },
+    up: async ({ effects }) => {},
     down: IMPOSSIBLE,
   },
 })
