@@ -95,7 +95,7 @@ Four models. One is the node's own configuration, one is the web UI's, one is th
 
 Everything else — alias, colour, fee policy, channel minimums, the Bitcoin retry timeout, the plugin selection, CLBOSS's tuning, the experimental flags — is yours, through the config actions. The only override install makes is switching `clnrest` on.
 
-Two interactions are worth knowing because they produce a state neither setting explains alone. A **custom external host is dropped rather than written while Tor Only is enabled**: `always-use-proxy` disables lightningd's DNS resolution, and an `announce-addr` it cannot resolve is a fatal startup error rather than a warning — so the package omits it and raises a health check saying so. And **enabling the Clams websocket adds a second `ws::` bind address** rather than replacing the first.
+One interaction is worth knowing because it produces a state neither setting explains alone: a **custom external host is dropped rather than written while Tor Only is enabled**. `always-use-proxy` disables lightningd's DNS resolution, and an `announce-addr` it cannot resolve is a fatal startup error rather than a warning — so the package omits it and raises a health check saying so.
 
 ### store.json
 
@@ -123,7 +123,7 @@ The node additionally **restarts when Bitcoin writes a replacement RPC cookie**,
 
 ## Network Access and Interfaces
 
-Three interfaces always, and three more depending on what is enabled.
+Three interfaces always, and two more depending on what is enabled.
 
 | Interface       | Id           | Type | Port | Present                                     |
 | --------------- | ------------ | ---- | ---- | ------------------------------------------- |
@@ -131,7 +131,6 @@ Three interfaces always, and three more depending on what is enabled.
 | Peer            | `peer`       | p2p  | 9735 | always                                      |
 | gRPC            | `grpc`       | api  | 2106 | always                                      |
 | CLNrest         | `clnrest`    | api  | 3010 | when CLNrest is enabled (it is, at install) |
-| Clams Websocket | `websocket`  | api  | 7272 | when the Clams remote websocket is enabled  |
 | TEOS Watchtower | `watchtower` | api  | 9814 | when the watchtower server is enabled       |
 
 **gRPC is forwarded as a plain TCP port, with no StartOS TLS listener in front of it.** The plugin performs its own mutual TLS, and its certificate names only `cln` and `localhost`, so every client that verifies it sends `cln` as the TLS server name whatever address it dials. A terminating listener would present the device certificate and strip the client's; a passthrough listener routes by server name and refuses one that is not an address of the interface, which `cln` never is. The binding is a raw forward deliberately — either TLS arrangement would look correct and refuse every client.
@@ -154,7 +153,7 @@ Twenty-two actions. Three configure the node, three concern the watchtower, four
 
 Three actions writing `/config`, grouped together. Each writes only the fields it presents, costs seconds plus a restart, and is safe to re-run — the forms are pre-filled from the current file.
 
-- **General Settings** carries node identity, fee policy, channel minimums, Tor Only, the custom external host, the Clams toggle, and `bitcoin-retry-timeout` — how long `plugin-bcli` retries a failing `bitcoin-cli` call before `lightningd` exits with `The Bitcoin backend died` (upstream default 60 seconds, which also raises the RPC client timeout to match). Two combinations produce a visible consequence rather than an error: Tor Only with a custom external host drops the host and raises a health check, and the Clams toggle changes the bind addresses.
+- **General Settings** carries node identity, fee policy, channel minimums, Tor Only, the custom external host, and `bitcoin-retry-timeout` — how long `plugin-bcli` retries a failing `bitcoin-cli` call before `lightningd` exits with `The Bitcoin backend died` (upstream default 60 seconds, which also raises the RPC client timeout to match). One combination produces a visible consequence rather than an error: Tor Only with a custom external host drops the host and raises a health check.
 - **Plugins** selects which of the built-in plugins load, and carries CLBOSS's tuning.
 - **Experimental Features** exposes upstream's experimental flags, which are not standardized across implementations and may break between releases. Its dual-funding amounts are written to the `funder-*` options as bare numbers, which the funder plugin reads as satoshis; the lease's `channel-fee-max-base-msat` is the one amount in millisatoshis.
 
@@ -354,7 +353,6 @@ interfaces:
   peer: { type: p2p, port: 9735 }
   grpc: { type: api, port: 2106 } # raw TCP forward; the plugin's own mutual TLS
   clnrest: { type: api, port: 3010 } # when enabled; carries no credential
-  websocket: { type: api, port: 7272 } # when the Clams websocket is enabled
   watchtower: { type: api, port: 9814 } # when the watchtower server is enabled
 actions:
   - config
