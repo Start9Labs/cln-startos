@@ -40,12 +40,11 @@ For each independent upstream source below: a link to its canonical repo, one co
   ```sh
   gh release view -R ElementsProject/cln-application --json tagName -q .tagName
   ```
-- Cross-check published GHCR tags:
+- Cross-check that the tag's image is published, and read its index digest:
   ```sh
-  gh api /users/elementsproject/packages/container/cln-application/versions \
-    --jq '.[].metadata.container.tags[]' | sort -u | head -20
+  docker buildx imagetools inspect ghcr.io/elementsproject/cln-application:<version>
   ```
-- Current pin: the `IMAGE` build arg of `images.ui` in `startos/manifest/index.ts` (`ghcr.io/elementsproject/cln-application:<version>`), layered by `Dockerfile.ui`.
+- Current pin: `images.ui.source.dockerTag` in `startos/manifest/index.ts` (`ghcr.io/elementsproject/cln-application:<version>@sha256:<index digest>`).
 - On every bump, diff `ALLOWED_METHODS` in the new tag's `apps/backend/source/controllers/lightning.ts` against `uiRestrictions` in `startos/utils.ts`, and add any new method except `createrune`. A method missing there is refused by the UI's rune, so that part of the UI fails. `commando-config` keeps any existing UI rune that still passes `getinfo`, so a changed list also needs the old rune replaced on update, or existing installs keep it.
 
 ### CLBOSS
@@ -102,7 +101,7 @@ For each independent upstream source below: a link to its canonical repo, one co
 
 ### CLN Application (Web UI)
 
-- Bump the `IMAGE` build arg for the `ui` image in `startos/manifest/index.ts` to `ghcr.io/elementsproject/cln-application:<new version>`. While `Dockerfile.ui` exists, keep it unless the new image's `NODE_VERSION` is 22.23.5 or later; if it is, delete `Dockerfile.ui` and put `source: { dockerTag: '<new image>' }` back.
+- Bump the `dockerTag` for the `ui` image in `startos/manifest/index.ts` to `ghcr.io/elementsproject/cln-application:<new version>@sha256:<index digest>`, taking the digest from the cross-check above.
 
 ### CLBOSS
 
