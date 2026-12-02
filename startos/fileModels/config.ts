@@ -119,6 +119,10 @@ export const shape = z.looseObject({
   'funder-per-channel-min': iniNumber,
   'funder-per-channel-max': iniNumber,
   'funder-reserve-tank': iniNumber,
+  'autoclean-failedforwards-age': iniNumber,
+  'autoclean-failedpays-age': iniNumber,
+  'autoclean-expiredinvoices-age': iniNumber,
+  'autoclean-networkevents-age': iniNumber,
 
   // Experimental
   'experimental-dual-fund': iniBoolean,
@@ -273,6 +277,64 @@ export const fullConfigSpec = InputSpec.of({
     footnote: `${i18n('Default')}: 60 seconds`,
   }),
 
+  // Auto-clean
+  autoclean: Value.object(
+    {
+      name: i18n('Auto-clean'),
+      description: i18n(
+        "How long Core Lightning keeps old records before deleting them. Leave a field empty to use Core Lightning's default. Successful forwards and payments are always kept, since fee and accounting tools read that history.",
+      ),
+    },
+    InputSpec.of({
+      'failed-forwards': Value.number({
+        name: i18n('Failed Forwards'),
+        description: i18n(
+          'Delete failed forwarding attempts older than this. A busy routing node can collect hundreds of thousands of them, which grows the database and slows tools that read the full forwarding history.',
+        ),
+        default: null,
+        required: false,
+        min: 0,
+        integer: false,
+        units: 'days',
+        footnote: `${i18n('Default')}: ${i18n('kept forever')}`,
+      }),
+      'failed-payments': Value.number({
+        name: i18n('Failed Payments'),
+        description: i18n('Delete failed outgoing payments older than this.'),
+        default: null,
+        required: false,
+        min: 0,
+        integer: false,
+        units: 'days',
+        footnote: `${i18n('Default')}: ${i18n('kept forever')}`,
+      }),
+      'expired-invoices': Value.number({
+        name: i18n('Expired Invoices'),
+        description: i18n(
+          'Delete invoices that expired unpaid longer ago than this.',
+        ),
+        default: null,
+        required: false,
+        min: 0,
+        integer: false,
+        units: 'days',
+        footnote: `${i18n('Default')}: ${i18n('kept forever')}`,
+      }),
+      'network-events': Value.number({
+        name: i18n('Network Events'),
+        description: i18n(
+          'Delete records of peer connections, disconnections and other network events older than this. 0 keeps them forever.',
+        ),
+        default: null,
+        required: false,
+        min: 0,
+        integer: false,
+        units: 'days',
+        footnote: `${i18n('Default')}: 30 days`,
+      }),
+    }),
+  ),
+
   // Payments
   'xpay-handle-pay': Value.triState({
     name: i18n('Xpay'),
@@ -346,6 +408,10 @@ export function fileToForm(
     'xpay-handle-pay': xpayHandlePay,
     'clnrest-host': clnrestHost,
     'clnrest-port': clnrestPort,
+    'autoclean-failedforwards-age': failedForwardsAge,
+    'autoclean-failedpays-age': failedPaysAge,
+    'autoclean-expiredinvoices-age': expiredInvoicesAge,
+    'autoclean-networkevents-age': networkEventsAge,
   } = input
 
   return {
@@ -361,8 +427,20 @@ export function fileToForm(
     'xpay-handle-pay':
       xpayHandlePay === undefined ? null : xpayHandlePay === 'true',
     clnrest: !!clnrestHost && !!clnrestPort,
+    autoclean: {
+      'failed-forwards': secondsToDays(failedForwardsAge),
+      'failed-payments': secondsToDays(failedPaysAge),
+      'expired-invoices': secondsToDays(expiredInvoicesAge),
+      'network-events': secondsToDays(networkEventsAge),
+    },
   }
 }
+
+const secondsToDays = (s: number | undefined) =>
+  s === undefined ? null : s / 86400
+
+const daysToSeconds = (d: number | null | undefined) =>
+  d == null ? undefined : Math.round(d * 86400)
 
 function formToFile(
   input: T.DeepPartial<typeof fullConfigSpec._TYPE>,
@@ -379,6 +457,7 @@ function formToFile(
     'bitcoin-retry-timeout': bitcoinRetryTimeout,
     'xpay-handle-pay': xpayHandlePay,
     clnrest,
+    autoclean,
   } = input
 
   // Preserve plugin array from raw (managed externally by plugin actions)
@@ -433,6 +512,16 @@ function formToFile(
     'clnrest-host': clnrest ? '0.0.0.0' : undefined,
     'clnrest-port': clnrest ? clnrestPort : undefined,
     'clnrest-protocol': clnrest ? 'http' : undefined,
+
+    // Auto-clean
+    'autoclean-failedforwards-age': daysToSeconds(
+      autoclean?.['failed-forwards'],
+    ),
+    'autoclean-failedpays-age': daysToSeconds(autoclean?.['failed-payments']),
+    'autoclean-expiredinvoices-age': daysToSeconds(
+      autoclean?.['expired-invoices'],
+    ),
+    'autoclean-networkevents-age': daysToSeconds(autoclean?.['network-events']),
   }
 }
 

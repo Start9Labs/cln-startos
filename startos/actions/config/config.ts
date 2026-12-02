@@ -28,6 +28,7 @@ export const config = sdk.Action.withInput(
     'min-capacity': true,
     'funding-confirms': true,
     'bitcoin-retry-timeout': true,
+    autoclean: true,
   }),
 
   // optionally pre-fill the input form
