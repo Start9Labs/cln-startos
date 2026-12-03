@@ -398,6 +398,18 @@ const dict = {
   'Payment pending': 379,
   'The payment of ${amount} sats to ${destination} has no confirmed final result and can still complete. Do not pay a replacement invoice. Run Pay Invoice again with the same invoice to see its final result.': 380,
   'This is not a Lightning invoice. A BOLT11 invoice begins with lnbc.': 381,
+  'Auto-clean': 382,
+  "Leave a field empty to use Core Lightning's default, or enter 0 to keep those records forever. These settings do not change retention for successful forwards, successful payments or paid invoices.": 383,
+  'Failed Forwards': 384,
+  'Delete failed forwarding attempts older than this. A busy routing node can collect hundreds of thousands of them, which grows the database and slows tools that read the full forwarding history.': 385,
+  'Failed Payments': 386,
+  'Delete failed outgoing payments older than this.': 387,
+  'Expired Invoices': 388,
+  'Delete invoices that expired unpaid longer ago than this.': 389,
+  'Network Events': 390,
+  'Delete records of peer connections, disconnections and other network events older than this.': 391,
+  'kept forever': 392,
+  'The auto-clean age is too large.': 393,
 } as const
 
 /**
