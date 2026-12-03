@@ -399,7 +399,7 @@ const dict = {
   'The payment of ${amount} sats to ${destination} has no confirmed final result and can still complete. Do not pay a replacement invoice. Run Pay Invoice again with the same invoice to see its final result.': 380,
   'This is not a Lightning invoice. A BOLT11 invoice begins with lnbc.': 381,
   'Auto-clean': 382,
-  "How long Core Lightning keeps old records before deleting them. Leave a field empty to use Core Lightning's default. Successful forwards and payments are always kept, since fee and accounting tools read that history.": 383,
+  "Leave a field empty to use Core Lightning's default, or enter 0 to keep those records forever. These settings do not change retention for successful forwards, successful payments or paid invoices.": 383,
   'Failed Forwards': 384,
   'Delete failed forwarding attempts older than this. A busy routing node can collect hundreds of thousands of them, which grows the database and slows tools that read the full forwarding history.': 385,
   'Failed Payments': 386,
@@ -407,8 +407,9 @@ const dict = {
   'Expired Invoices': 388,
   'Delete invoices that expired unpaid longer ago than this.': 389,
   'Network Events': 390,
-  'Delete records of peer connections, disconnections and other network events older than this. 0 keeps them forever.': 391,
+  'Delete records of peer connections, disconnections and other network events older than this.': 391,
   'kept forever': 392,
+  'The auto-clean age is too large.': 393,
 } as const
 
 /**
