@@ -139,6 +139,9 @@ export const shape = z.looseObject({
 
 const { InputSpec, Value } = sdk
 
+// CLN subtracts the age from an unsigned Unix time, so an age past it deletes everything.
+const maxAutocleanDays = 10_000
+
 export const fullConfigSpec = InputSpec.of({
   raw: Value.hidden(shape),
 
@@ -294,6 +297,7 @@ export const fullConfigSpec = InputSpec.of({
         default: null,
         required: false,
         min: 0,
+        max: maxAutocleanDays,
         integer: false,
         units: 'days',
         footnote: `${i18n('Default')}: ${i18n('kept forever')}`,
@@ -304,6 +308,7 @@ export const fullConfigSpec = InputSpec.of({
         default: null,
         required: false,
         min: 0,
+        max: maxAutocleanDays,
         integer: false,
         units: 'days',
         footnote: `${i18n('Default')}: ${i18n('kept forever')}`,
@@ -316,6 +321,7 @@ export const fullConfigSpec = InputSpec.of({
         default: null,
         required: false,
         min: 0,
+        max: maxAutocleanDays,
         integer: false,
         units: 'days',
         footnote: `${i18n('Default')}: ${i18n('kept forever')}`,
@@ -328,6 +334,7 @@ export const fullConfigSpec = InputSpec.of({
         default: null,
         required: false,
         min: 0,
+        max: maxAutocleanDays,
         integer: false,
         units: 'days',
         footnote: `${i18n('Default')}: 30 days`,
@@ -408,10 +415,6 @@ export function fileToForm(
     'xpay-handle-pay': xpayHandlePay,
     'clnrest-host': clnrestHost,
     'clnrest-port': clnrestPort,
-    'autoclean-failedforwards-age': failedForwardsAge,
-    'autoclean-failedpays-age': failedPaysAge,
-    'autoclean-expiredinvoices-age': expiredInvoicesAge,
-    'autoclean-networkevents-age': networkEventsAge,
   } = input
 
   return {
@@ -427,20 +430,25 @@ export function fileToForm(
     'xpay-handle-pay':
       xpayHandlePay === undefined ? null : xpayHandlePay === 'true',
     clnrest: !!clnrestHost && !!clnrestPort,
-    autoclean: {
-      'failed-forwards': secondsToDays(failedForwardsAge),
-      'failed-payments': secondsToDays(failedPaysAge),
-      'expired-invoices': secondsToDays(expiredInvoicesAge),
-      'network-events': secondsToDays(networkEventsAge),
-    },
+    autoclean: autocleanForm(input),
   }
 }
 
-const secondsToDays = (s: number | undefined) =>
-  s === undefined ? null : s / 86400
+export const autocleanForm = (
+  input: Partial<Record<(typeof autocleanKeys)[number], number>>,
+) => {
+  const days = (s: number | undefined) => (s === undefined ? null : s / 86400)
+  return {
+    'failed-forwards': days(input['autoclean-failedforwards-age']),
+    'failed-payments': days(input['autoclean-failedpays-age']),
+    'expired-invoices': days(input['autoclean-expiredinvoices-age']),
+    'network-events': days(input['autoclean-networkevents-age']),
+  }
+}
 
+// 0 means keep forever, so a positive age must not round down to it.
 const daysToSeconds = (d: number | null | undefined) =>
-  d == null ? undefined : Math.round(d * 86400)
+  d == null ? undefined : d === 0 ? 0 : Math.max(1, Math.round(d * 86400))
 
 function formToFile(
   input: T.DeepPartial<typeof fullConfigSpec._TYPE>,
@@ -537,3 +545,48 @@ export const clnConfig = FileHelper.raw<FormData>(
   },
   (data) => fullConfigSpec.partialValidator.parse(data),
 )
+
+const autocleanKeys = [
+  'autoclean-failedforwards-age',
+  'autoclean-failedpays-age',
+  'autoclean-expiredinvoices-age',
+  'autoclean-networkevents-age',
+] as const
+
+// `lightning-cli setconfig` writes here and appends `include config.setconfig` to /config.
+const setconfigInclude = 'include config.setconfig'
+const clnSetconfig = FileHelper.string({
+  base: sdk.volumes.main,
+  subpath: '/config.setconfig',
+})
+
+const isAutocleanLine = (line: string) =>
+  autocleanKeys.some((k) => line.trim().startsWith(`${k}=`))
+
+export async function setconfigAutoclean(raw: FormData['raw']) {
+  if (!raw?.[setconfigInclude]) return {}
+  const text = await clnSetconfig.read().once()
+  if (!text) return {}
+  return shape
+    .pick(
+      Object.fromEntries(autocleanKeys.map((k) => [k, true])) as {
+        [K in (typeof autocleanKeys)[number]]: true
+      },
+    )
+    .parse(clnIniParse(text.split('\n').filter(isAutocleanLine).join('\n')))
+}
+
+// Comments out rather than deletes: lightningd tracks this file's line numbers until it restarts.
+export async function releaseSetconfigAutoclean(effects: T.Effects) {
+  let changed = false
+  await clnSetconfig.update(effects, (text) => {
+    changed = !!text?.split('\n').some(isAutocleanLine)
+    return changed
+      ? text!
+          .split('\n')
+          .map((l) => (isAutocleanLine(l) ? `# ${l}` : l))
+          .join('\n')
+      : null
+  })
+  return changed
+}
