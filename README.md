@@ -289,7 +289,7 @@ Three checks are always present, with five more for conditional features or reco
 
 The `main` volume is copied wholesale — `sdk.Backups.ofVolumes('main')` — but the exclusions are the substance, because **the channel database is deliberately not backed up.**
 
-- **Excluded:** `lightningd.sqlite3` and its write-ahead sidecars, the gossip store, and the application log. Each backup also deletes these paths from the target, so a copy an earlier backup left there does not survive. The `public` volume is not backed up at all.
+- **Excluded:** `lightningd.sqlite3` and its write-ahead sidecars, the gossip store, the application log, and any `*.unparseable-*` copy the SDK sets aside of a config file it could not parse. Each backup also deletes these paths from the target, so a copy an earlier backup left there does not survive. The `public` volume is not backed up at all.
 - **Included:** `hsm_secret`, `config`, `store.json`, the emergency-recovery file, the watchtower's data, and the UI's settings.
 
 Restoring a Lightning node's channel database is dangerous — a stale copy claims a channel state the network has moved past — so this package does not restore one. What comes back is the node's identity and enough to recover funds, not a resumable node.

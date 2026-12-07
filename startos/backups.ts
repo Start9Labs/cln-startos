@@ -14,6 +14,8 @@ export const { createBackup, restoreInit } = sdk.setupBackups(
           'bitcoin/lightningd.sqlite3-shm',
           'bitcoin/gossip_store',
           'data/app/application-cln.log',
+          // Copies the SDK sets aside of config files it couldn't parse.
+          '*.unparseable-*',
         ],
       })
       .setPostRestore(async (effects) => {
