@@ -295,8 +295,7 @@ const dict = {
   'Payment hash': 280,
   'Amountless invoice to ${destination}; enter the amount below.': 281,
   'Invoice details: ${amount} sats to ${destination}.': 282,
-  'I verified the amount and destination': 283,
-  'Confirm these details before sending. Lightning payments cannot be reversed.': 284,
+  'I decoded this invoice and confirmed its amount and destination': 283,
   'The invoice changed after review. Reopen the action and verify its details.': 285,
   'Bitcoin Retry Timeout': 286,
   'How long Core Lightning keeps retrying a request to Bitcoin before it shuts down. Raise it if Core Lightning stops with "The Bitcoin backend died" while Bitcoin is busy, for example during a reindex.': 287,
@@ -382,7 +381,7 @@ const dict = {
   "Scan or paste one of these into your wallet. Each carries this node's unrestricted rune: anyone holding it can spend your funds. Use the clnrest+http address for Tor and a clnrest+https address on your LAN or a domain.": 365,
 
   // actions/decodeInvoice.ts
-  'Check them first with Decode Invoice. Lightning payments cannot be reversed.': 366,
+  'Decode it with Decode Invoice, or another tool you trust, and check that the amount and destination are what you expect. Lightning payments cannot be reversed.': 366,
   'This is a BOLT12 offer or invoice. Decode Invoice and Pay Invoice take only BOLT11 invoices, which begin with lnbc.': 367,
   'Decode Invoice': 368,
   'Show what a Lightning invoice asks for before you pay it. Nothing is paid.': 369,

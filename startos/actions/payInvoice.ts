@@ -25,7 +25,7 @@ const inputSpec = async ({
   effects: T.Effects
   prefill: unknown | null
 }) => {
-  // The UI merges a task's prefill over the form, so a task may set these only to their defaults.
+  // The UI merges a task's prefill over the form, so a task may set these only to their defaults; it never ticks the acknowledgement.
   const preset = prefill as {
     invoice?: unknown
     amount?: { selection?: unknown; value?: object }
@@ -113,12 +113,13 @@ const inputSpec = async ({
       units: '%',
       placeholder: null,
     }),
-    confirmed: Value.toggle({
-      name: i18n('I verified the amount and destination'),
-      description: i18n(
-        'Check them first with Decode Invoice. Lightning payments cannot be reversed.',
+    confirmed: Value.acknowledgement({
+      name: i18n(
+        'I decoded this invoice and confirmed its amount and destination',
       ),
-      default: false,
+      description: i18n(
+        'Decode it with Decode Invoice, or another tool you trust, and check that the amount and destination are what you expect. Lightning payments cannot be reversed.',
+      ),
     }),
   })
 }
@@ -146,13 +147,6 @@ export const payInvoice = sdk.Action.withInput(
   inputSpec,
   async ({ effects }) => ({}),
   async ({ effects, input }): Promise<T.ActionResult & { version: '1' }> => {
-    if (!input.confirmed) {
-      throw new Error(
-        i18n(
-          'Confirm these details before sending. Lightning payments cannot be reversed.',
-        ),
-      )
-    }
     const invoice = input.invoice.trim()
     const reviewed = effects.eventId
       ? reviewedInvoices.get(effects.eventId)

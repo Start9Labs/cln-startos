@@ -415,8 +415,9 @@ export function fileToForm(
 
   return {
     raw: input ?? {},
-    alias,
-    color: rgb,
+    // The form's text validators reject '', which a bare `alias=` or `rgb=` line parses to.
+    alias: alias || undefined,
+    color: rgb || undefined,
     'tor-only': alwaysUseProxy === undefined ? null : alwaysUseProxy === 'true',
     'fee-base': feeBase,
     'fee-rate': feePerSatoshi,

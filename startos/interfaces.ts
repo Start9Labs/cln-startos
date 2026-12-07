@@ -46,6 +46,7 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
   const peerMulti = sdk.MultiHost.of(effects, peerHostId)
   const peerMultiOrigin = await peerMulti.bindPort(peerPort, {
     protocol: null,
+    transport: 'tcp',
     addSsl: null,
     preferredExternalPort: peerPort,
     secure: { ssl: false },
@@ -76,6 +77,7 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
   // way the peer port is, leaving the handshake to the plugin.
   const grpcMultiOrigin = await grpcMulti.bindPort(grpcPort, {
     protocol: null,
+    transport: 'tcp',
     addSsl: null,
     preferredExternalPort: grpcPort,
     secure: { ssl: false },
@@ -141,6 +143,7 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
       watchtowerPort,
       {
         protocol: null,
+        transport: 'tcp',
         addSsl: null,
         preferredExternalPort: watchtowerPort,
         secure: { ssl: false },
