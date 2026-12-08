@@ -29,13 +29,13 @@ export const rpcFile = `${publicMountpoint}/rpc/lightning-rpc`
 
 export const mainMounts = sdk.Mounts.of()
   .mountVolume({
-    volumeId: 'main',
+    volume: sdk.volumes.main,
     subpath: null,
     mountpoint: rootDir,
     readonly: false,
   })
   .mountVolume({
-    volumeId: 'public',
+    volume: sdk.volumes.public,
     subpath: null,
     mountpoint: publicMountpoint,
     readonly: false,

@@ -377,13 +377,13 @@ export const main = sdk.setupMain(async ({ effects }) => {
         },
         sdk.Mounts.of()
           .mountVolume({
-            volumeId: 'main',
+            volume: sdk.volumes.main,
             subpath: 'ui',
             mountpoint: `${rootDir}/ui`,
             readonly: false,
           })
           .mountVolume({
-            volumeId: 'main',
+            volume: sdk.volumes.main,
             subpath: 'data/app',
             mountpoint: `${rootDir}/data/app`,
             readonly: false,
