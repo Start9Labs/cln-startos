@@ -1,3 +1,4 @@
+import { utils } from '@start9labs/start-sdk'
 import { socksHostId, socksPort } from 'tor-startos/startos/utils'
 import { clnConfig } from '../fileModels/config'
 import { storeJson } from '../fileModels/store.json'
@@ -6,19 +7,25 @@ import { sdk } from '../sdk'
 import { bitcoindRpcBridge } from '../utils'
 
 export const watchHosts = sdk.setupOnInit(async (effects, _) => {
-  // Tor SOCKS over the bridge. With the 9050 fallback the resolved address is
-  // a constant, non-null `<osIp>:9050` across tor install/update/uninstall, so
-  // lightningd's `proxy` is always set and this never restarts CLN on tor
-  // churn. A dead bridge address is just connection-refused; `always-use-proxy`
-  // is unset by default, so clearnet peers still connect when tor is absent.
-  const proxy = await sdk.host
-    .getBridgeAddress(effects, {
-      packageId: 'tor',
-      hostId: socksHostId,
-      internalPort: socksPort,
-      fallbackPort: socksPort,
-    })
-    .const()
+  // Tor SOCKS over the bridge. With the 9050 fallback the port is a constant
+  // across tor install/update/uninstall, so lightningd's `proxy` is always set
+  // and this never restarts CLN on tor churn. A dead bridge address is just
+  // connection-refused; `always-use-proxy` is unset by default, so clearnet
+  // peers still connect when tor is absent.
+  const proxyPort = await utils.Watchable.combine(
+    effects,
+    [
+      sdk.host.getBridgeAddress(effects, {
+        packageId: 'tor',
+        hostId: socksHostId,
+        internalPort: socksPort,
+        fallbackPort: socksPort,
+      }),
+    ],
+    ([address]) => new URL(`socks5://${address}`).port,
+  ).const()
+  // With `always-use-proxy` set, lightningd refuses a proxy it would have to resolve.
+  const proxy = `${await sdk.getOsIp(effects)}:${proxyPort}`
 
   // Onions and IPs are kept apart because a custom external host replaces the
   // IPs (below). Domains are excluded: lightningd resolves a bare hostname and

@@ -133,20 +133,19 @@ export const main = sdk.setupMain(async ({ effects }) => {
     'lightning-sub',
   )
 
-  const lightningGetinfo = async () => {
+  const lightningGetinfo = async (signal: AbortSignal) => {
     for (let attempt = 1; ; attempt++) {
-      const res = await lightningSub.exec([
-        'lightning-cli',
-        `--lightning-dir=${rootDir}`,
-        'getinfo',
-      ])
+      const res = await lightningSub.exec(
+        ['lightning-cli', `--lightning-dir=${rootDir}`, 'getinfo'],
+        { abort: signal },
+      )
       if (
         (res.exitCode === 0 && res.stdout.length > 0) ||
         res.timedOutAfter !== null ||
         attempt === 3
       )
         return res
-      await new Promise((resolve) => setTimeout(resolve, 1_000))
+      await sleep(1_000, undefined, { signal })
     }
   }
 
@@ -249,8 +248,8 @@ export const main = sdk.setupMain(async ({ effects }) => {
       },
       ready: {
         display: i18n('RPC Interface'),
-        fn: async () => {
-          const res = await lightningGetinfo()
+        fn: async (signal) => {
+          const res = await lightningGetinfo(signal)
           if (res.exitCode === 0) {
             return {
               message: i18n('The RPC interface is ready'),
@@ -378,13 +377,13 @@ export const main = sdk.setupMain(async ({ effects }) => {
         },
         sdk.Mounts.of()
           .mountVolume({
-            volumeId: 'main',
+            volume: sdk.volumes.main,
             subpath: 'ui',
             mountpoint: `${rootDir}/ui`,
             readonly: false,
           })
           .mountVolume({
-            volumeId: 'main',
+            volume: sdk.volumes.main,
             subpath: 'data/app',
             mountpoint: `${rootDir}/data/app`,
             readonly: false,
@@ -422,8 +421,8 @@ export const main = sdk.setupMain(async ({ effects }) => {
     .addHealthCheck('check-synced', {
       ready: {
         display: i18n('Synced'),
-        fn: async () => {
-          const getinfoRes = await lightningGetinfo()
+        fn: async (signal) => {
+          const getinfoRes = await lightningGetinfo(signal)
 
           // Check the exit code before parsing: when lightningd's RPC is not
           // answering, lightning-cli exits non-zero with empty stdout, and
@@ -468,13 +467,16 @@ export const main = sdk.setupMain(async ({ effects }) => {
                 result: 'loading',
               }
             }
-            const bitcoinGetblockcount = await lightningSub.exec([
-              'bitcoin-cli',
-              `--rpcconnect=${bitcoind.host}`,
-              `--rpcport=${bitcoind.port}`,
-              `--rpccookiefile=${bitcoinDataDir}/${rpcCookieName}`,
-              'getblockcount',
-            ])
+            const bitcoinGetblockcount = await lightningSub.exec(
+              [
+                'bitcoin-cli',
+                `--rpcconnect=${bitcoind.host}`,
+                `--rpcport=${bitcoind.port}`,
+                `--rpccookiefile=${bitcoinDataDir}/${rpcCookieName}`,
+                'getblockcount',
+              ],
+              { abort: signal },
+            )
             if (bitcoinGetblockcount.exitCode !== 0) {
               return {
                 message: i18n(
@@ -614,12 +616,15 @@ export const main = sdk.setupMain(async ({ effects }) => {
             },
             ready: {
               display: i18n('TEOS Watchtower Server'),
-              fn: async () => {
-                const gettowerinfoRes = await lightningSub.exec([
-                  'teos-cli',
-                  '--datadir=/root/.lightning/.teos',
-                  'gettowerinfo',
-                ])
+              fn: async (signal) => {
+                const gettowerinfoRes = await lightningSub.exec(
+                  [
+                    'teos-cli',
+                    '--datadir=/root/.lightning/.teos',
+                    'gettowerinfo',
+                  ],
+                  { abort: signal },
+                )
                 if (gettowerinfoRes.exitCode === 0) {
                   return {
                     result: 'success',
@@ -685,7 +690,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
                 ],
                 {
                   cwd: rootDir,
-                  abort: { abort: abort.reason, signal: abort },
+                  abort,
                 },
               )
 
@@ -740,7 +745,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
                 ['lightning-cli', 'abandontower', id],
                 {
                   cwd: rootDir,
-                  abort: { abort: abort.reason, signal: abort },
+                  abort,
                 },
               )
 
@@ -779,10 +784,10 @@ export const main = sdk.setupMain(async ({ effects }) => {
             ready: {
               display: i18n('Watchtowers'),
               trigger: sdk.trigger.statusTrigger(60_000, { starting: 5_000 }),
-              fn: async () => {
+              fn: async (signal) => {
                 const res = await lightningSub.exec(
                   ['lightning-cli', 'listtowers'],
-                  { cwd: rootDir },
+                  { cwd: rootDir, abort: signal },
                 )
                 if (res.exitCode !== 0) {
                   return {
@@ -857,7 +862,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
                 starting: 5_000,
                 failure: 30_000,
               }),
-              fn: async () => {
+              fn: async (signal) => {
                 const currentConfig =
                   (await storeJson
                     .read((s) => s.clearnetVpn?.config ?? null)
@@ -887,7 +892,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
                 try {
                   res = await lightningSub.exec(
                     ['wg', 'show', vpnIface, 'latest-handshakes'],
-                    { timeout: 10_000 },
+                    { timeout: 10_000, abort: signal },
                   )
                 } catch {
                   return noHandshake()
