@@ -48,7 +48,8 @@ If you publish the **Peer** interface through StartTunnel to keep your home IP p
 - **Watchtower Settings** — enable the TEOS watchtower server, enable the watchtower client, and add tower URIs to register with. A tower URI is `<pubkey>@<host>:<port>`, reached over plain HTTP; prefix the host with `https://` for a tower that serves its API over TLS. Give each tower an optional label, such as who runs it, so you know who to contact if it goes offline. While you subscribe to towers, the **Watchtowers** health check shows whether each one is reachable.
 - **Watchtower Info** — visible when the watchtower server is enabled; shows the server URI and stats.
 - **Watchtower Client Info** — visible when at least one tower is configured; shows registered towers and subscription state. Towers you add are registered automatically the next time Core Lightning starts, and stay registered across restarts and updates. If this list is empty, give the service a minute after startup and check it again — registration runs shortly after Core Lightning is up. Tower URIs are usually `.onion` addresses, which need Tor installed and running to reach.
-- **Rescan Blockchain** — rescan the blockchain from a given depth or block height. **Required after restoring from backup** — the wallet balance reads zero until a rescan completes.
+- **Rescan Blockchain** — rescan the blockchain from a given depth or block height. **Required when restoring without a database replica** — the wallet balance reads zero until the rescan completes.
+- **Database Replica** — keep a live copy of your channel database on a separate drive, so a restore from backup can resume your channels instead of closing them. First plug in a drive, create a shared volume on it in StartOS, and grant Core Lightning read and write access to it; then choose it here. Volumes on your server's own data drive and network shares are not offered. While the replica is on, Core Lightning stops if the drive is disconnected and starts again once it returns — or once you choose another volume or turn the replica off. Available while the service is running.
 - **Create UI Password** / **Reset UI Password** — generate a new CLN Application UI password and show it. Resetting asks you to confirm first, because the current password stops working; browsers already signed in stay signed in until Core Lightning restarts.
 - **Delete Gossip Store** — delete a corrupted `gossip_store`; CLN will rebuild it from peers on next start, and payments may not find a route until it has. Available when the service is stopped, and asks you to confirm first.
 - **CLBOSS** — available while CLBOSS is enabled in **Plugins** and the service is running:
@@ -66,7 +67,11 @@ If you publish the **Peer** interface through StartTunnel to keep your home IP p
 
 ### Backups and restore
 
-StartOS backs up the `main` volume, excluding live database files and the gossip store. Restoring brings back your keys and settings, but **not** the wallet's record of its own coins — so right after a restore, your on-chain balance reads **zero**. This is expected and your funds are not lost.
+StartOS backs up the `main` volume, excluding live database files and the gossip store.
+
+Take a fresh StartOS backup after turning on **Database Replica** so the backup records that the node has a replica. When restoring such a backup, Core Lightning cannot start until you run **Restore Database from Replica**. Connect the drive the node last replicated to, grant Core Lightning read and write access to its shared volume, and choose **From replica**. The channel database is restored when Core Lightning starts; the steps below do not apply. Choose it only if this node has not run anywhere since that replica was last written: not on another server, and not here with the replica turned off. Choose **Without replica** if the drive is lost; Core Lightning then recovers as described below.
+
+Without a replica, restoring brings back your keys and settings, but **not** the wallet's record of its own coins — so right after a restore, your on-chain balance reads **zero**. This is expected and your funds are not lost.
 
 After a restore, Core Lightning automatically:
 

@@ -1,6 +1,12 @@
 import { FileHelper, z } from '@start9labs/start-sdk'
 import { sdk } from '../sdk'
 
+const replicaSelection = z.looseObject({
+  volumeId: z.string(),
+  nodeId: z.string(),
+})
+export type ReplicaSelection = z.infer<typeof replicaSelection>
+
 const shape = z.looseObject({
   rescan: z.number().optional().catch(undefined),
   watchtowerServer: z.boolean().catch(false),
@@ -19,6 +25,7 @@ const shape = z.looseObject({
     })
     .nullable()
     .catch(null),
+  dbReplica: replicaSelection.nullable().catch(null),
 })
 
 export const storeJson = FileHelper.json(

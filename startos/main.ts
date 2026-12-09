@@ -20,6 +20,12 @@ import {
   towerNetAddr,
 } from './actions/watchtower/towerUri'
 import { literal } from './actions/payments'
+import { requestReplicaRestore } from './actions/restoreDatabase'
+import {
+  hasPrimaryDatabase,
+  prepareDatabaseReplica,
+  replicaHealthId,
+} from './channelDatabase'
 import { watchtowerClientPlugin } from './actions/watchtower/watchtower'
 import { ListTowers } from './actions/watchtower/watchtowerClientInfo'
 import { clnConfig } from './fileModels/config'
@@ -66,20 +72,60 @@ export const main = sdk.setupMain(async ({ effects }) => {
   // watch cln config for changes
   const conf = await clnConfig.read().const(effects)
 
-  // bitcoind's RPC over the bridge, for the sync-progress bitcoin-cli below.
-  const bitcoind = await bitcoindRpcBridge(effects)
+  // Clearing consumed rescan or restore requests must not restart lightningd.
+  const store = await storeJson
+    .read(
+      (s) => s,
+      (prev, next) =>
+        prev?.watchtowerServer === next?.watchtowerServer &&
+        JSON.stringify(prev?.watchtowerClients) ===
+          JSON.stringify(next?.watchtowerClients) &&
+        JSON.stringify(prev?.customExternalHosts) ===
+          JSON.stringify(next?.customExternalHosts) &&
+        JSON.stringify(prev?.clearnetVpn) ===
+          JSON.stringify(next?.clearnetVpn) &&
+        JSON.stringify(prev?.dbReplica) === JSON.stringify(next?.dbReplica) &&
+        (next?.rescan === undefined || prev?.rescan === next?.rescan) &&
+        (next?.restore === undefined || prev?.restore === next?.restore),
+    )
+    .const(effects)
 
-  // get store.json but don't watch for changes
-  const store = await storeJson.read().once()
-  if (!store) {
-    throw new Error('no store.json')
+  if (!store) throw new Error('no store.json')
+
+  const lightningSub = sdk.SubContainer.of(
+    effects,
+    { imageId: 'lightning' },
+    mainMounts.mountDependency<typeof bitcoinManifest>({
+      dependencyId: 'bitcoind',
+      mountpoint: bitcoinDataDir,
+      subpath: null,
+      readonly: true,
+      volumeId: rpcVolumeId,
+    }),
+    'lightning-sub',
+  )
+  const replica = await prepareDatabaseReplica(
+    effects,
+    store.dbReplica,
+    lightningSub,
+  )
+  if (replica.kind === 'blocked') {
+    await lightningSub.destroy()
+    if (replica.needsRestore) {
+      await requestReplicaRestore(effects, replica.reason)
+    }
+    return sdk.Daemons.of(effects).addHealthCheck(replicaHealthId, {
+      ready: replica.health,
+      requires: [],
+    })
   }
 
+  const bitcoind = await bitcoindRpcBridge(effects)
   const watchtowerClientLoaded = !!conf?.raw?.plugin?.includes(
     watchtowerClientPlugin,
   )
-
-  const lightningdArgs: string[] = ['--database-upgrade=true']
+  const lightningdArgs = ['--database-upgrade=true']
+  if (replica.kind === 'ready') lightningdArgs.push(replica.walletArg)
 
   const vpn =
     store.clearnetVpn && parseWireguardConfig(store.clearnetVpn.config)
@@ -119,19 +165,6 @@ export const main = sdk.setupMain(async ({ effects }) => {
    *
    * Each daemon defines its own health check, which can optionally be exposed to the user.
    */
-
-  const lightningSub = sdk.SubContainer.of(
-    effects,
-    { imageId: 'lightning' },
-    mainMounts.mountDependency<typeof bitcoinManifest>({
-      dependencyId: 'bitcoind',
-      mountpoint: bitcoinDataDir,
-      subpath: null,
-      readonly: true,
-      volumeId: rpcVolumeId,
-    }),
-    'lightning-sub',
-  )
 
   const lightningGetinfo = async (signal: AbortSignal) => {
     for (let attempt = 1; ; attempt++) {
@@ -234,17 +267,27 @@ export const main = sdk.setupMain(async ({ effects }) => {
     .addDaemon('lightningd', {
       subcontainer: lightningSub,
       exec: {
-        command: [
-          'lightningd',
-          `--lightning-dir=${rootDir}`,
-          `--conf=${rootDir}/config`,
-          ...lightningdArgs,
-        ],
-        // watchtower-client keeps its identity key and registered towers in
-        // watchtowers_db.sql3 under $TOWERS_DATA_DIR, defaulting to
-        // $HOME/.watchtower — outside the only persistent mount. Without this
-        // it re-keys and forgets every tower on each container rebuild.
-        env: { TOWERS_DATA_DIR: `${rootDir}/.watchtower` },
+        fn: async (_, signal) => {
+          // Daemon retries do not rerun main's replica guard.
+          if (replica.kind === 'ready' && !(await hasPrimaryDatabase())) {
+            signal.throwIfAborted()
+            await effects.restart()
+            return null
+          }
+          return {
+            command: [
+              'lightningd',
+              `--lightning-dir=${rootDir}`,
+              `--conf=${rootDir}/config`,
+              ...lightningdArgs,
+            ],
+            // watchtower-client keeps its identity key and registered towers in
+            // watchtowers_db.sql3 under $TOWERS_DATA_DIR, defaulting to
+            // $HOME/.watchtower — outside the only persistent mount. Without this
+            // it re-keys and forgets every tower on each container rebuild.
+            env: { TOWERS_DATA_DIR: `${rootDir}/.watchtower` },
+          }
+        },
       },
       ready: {
         display: i18n('RPC Interface'),
@@ -501,29 +544,6 @@ export const main = sdk.setupMain(async ({ effects }) => {
       },
       requires: ['lightningd'],
     })
-
-  // Restart on store changes that reconfigure the daemon chain (watchtower
-  // server/clients, custom external hosts) or on a NEW rescan/restore request
-  // — setting a flag is what restarts a running service so main can consume
-  // it. A rescan/restore transition back to undefined is the consume-flags
-  // oneshot clearing an already-consumed request, treated as equal so the
-  // clear doesn't restart the service. When main starts consuming another
-  // store field, add it to this comparison.
-  await storeJson
-    .read(
-      (s) => s,
-      (prev, next) =>
-        prev?.watchtowerServer === next?.watchtowerServer &&
-        JSON.stringify(prev?.watchtowerClients) ===
-          JSON.stringify(next?.watchtowerClients) &&
-        JSON.stringify(prev?.customExternalHosts) ===
-          JSON.stringify(next?.customExternalHosts) &&
-        JSON.stringify(prev?.clearnetVpn) ===
-          JSON.stringify(next?.clearnetVpn) &&
-        (next?.rescan === undefined || prev?.rescan === next?.rescan) &&
-        (next?.restore === undefined || prev?.restore === next?.restore),
-    )
-    .const(effects)
 
   // emergency-recover and watchtower-server are added conditionally via thunks so
   // both can coexist in a single chain. (Previously each `if` rebuilt from
@@ -922,6 +942,11 @@ export const main = sdk.setupMain(async ({ effects }) => {
             },
             requires: ['vpn'],
           }
+        : null,
+    )
+    .addHealthCheck(replicaHealthId, () =>
+      replica.kind === 'ready'
+        ? { ready: replica.health, requires: ['lightningd'] }
         : null,
     )
     .addHealthCheck('custom-external-host', () =>

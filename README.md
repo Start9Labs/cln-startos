@@ -72,18 +72,20 @@ The payments rune is restricted to `listfunds`, `invoice`, `pay`, `listinvoices`
 
 Only Bitcoin's `public` volume is mounted, **read-only** at `/mnt/bitcoin`, which is how both `lightningd` and the watchtower read its RPC cookie without a password ever being stored; the rest of Bitcoin's data directory is not visible.
 
+With **Database Replica** on, the chosen shared volume is mounted read/write at `/mnt/db-replica` in `lightning-sub`, and `lightningd` gets `--wallet=sqlite3:///root/.lightning/bitcoin/lightningd.sqlite3:/mnt/db-replica/<node id>/lightningd.sqlite3`: it writes every database change to both files synchronously, and stops if a write to the replica fails. The per-node folder keeps two nodes' replicas on one volume apart. The manifest declares `sharedVolumes` for this alone.
+
 The watchtower client's own database is deliberately relocated onto this volume. Upstream defaults it to the user's home directory, which is not persistent here, and the effect of leaving it there is silent: the client would re-key and forget every registered tower on each container rebuild.
 
 ## File Models
 
 Four models. One is the node's own configuration, one is the web UI's, one is the watchtower's, and one is StartOS-side state.
 
-| File                    | Format | Modelled                | Written by                                                          |
-| ----------------------- | ------ | ----------------------- | ------------------------------------------------------------------- |
-| `/config`               | INI    | Yes — `FileHelper.raw`  | Every init, the config actions, and `watchHosts` on address changes |
-| `/store.json`           | JSON   | Yes — `FileHelper.json` | Every init, the watchtower and rescan actions, `main`, and restore  |
-| `/data/app/config.json` | JSON   | Yes — `FileHelper.json` | Every init, and the Create/Reset UI Password action                 |
-| `/.teos/teos.toml`      | TOML   | Yes — `FileHelper.toml` | Every init                                                          |
+| File                    | Format | Modelled                | Written by                                                                  |
+| ----------------------- | ------ | ----------------------- | --------------------------------------------------------------------------- |
+| `/config`               | INI    | Yes — `FileHelper.raw`  | Every init, the config actions, and `watchHosts` on address changes         |
+| `/store.json`           | JSON   | Yes — `FileHelper.json` | Every init, the watchtower, rescan and replica actions, `main`, and restore |
+| `/data/app/config.json` | JSON   | Yes — `FileHelper.json` | Every init, and the Create/Reset UI Password action                         |
+| `/.teos/teos.toml`      | TOML   | Yes — `FileHelper.toml` | Every init                                                                  |
 
 ### config
 
@@ -99,7 +101,7 @@ One interaction is worth knowing because it produces a state neither setting exp
 
 ### store.json
 
-`watchtowerServer`, `watchtowerClients` and `watchtowerLabels` are the watchtower configuration — the labels are kept apart from the tower URIs, keyed by tower id, so renaming a tower does not restart the node — `customExternalHosts` the user-managed announced address overrides, `clearnetVpn` the Clearnet VPN's WireGuard configuration and companion-managed public address (kept verbatim; `vpn/wg0.conf` is generated from it on every start and never hand-edited), `uiPasswordSet` whether the user holds a UI password (absent on installs that predate it, where init derives it from `config.json`), and `rescan` and `restore` are one-shot request flags.
+`watchtowerServer`, `watchtowerClients` and `watchtowerLabels` are the watchtower configuration — the labels are kept apart from the tower URIs, keyed by tower id, so renaming a tower does not restart the node — `customExternalHosts` the user-managed announced address overrides, `clearnetVpn` the Clearnet VPN's WireGuard configuration and companion-managed public address (kept verbatim; `vpn/wg0.conf` is generated from it on every start and never hand-edited), `uiPasswordSet` whether the user holds a UI password (absent on installs that predate it, where init derives it from `config.json`), `dbReplica` the shared volume id and node id of the database replica (`null` when off), and `rescan` and `restore` are one-shot request flags.
 
 Those two flags are deliberately **not** cleared when `main` reads them. A session where `lightningd` never comes up must not consume a request, or it vanishes silently — which is how a rescan requested during a crash loop used to be lost. A oneshot clears them only once the node answers RPC, and `main` ignores that clearing write so it does not bounce the service.
 
@@ -149,7 +151,7 @@ The ordering that matters is Bitcoin's: the node starts, but `check-synced` repo
 
 ## Actions
 
-Twenty-two actions. Three configure the node, three concern the watchtower, four drive CLBOSS, three handle payments, one is hidden and exists for a companion package, and the rest are credentials, recovery and information.
+Twenty-four actions. Three configure the node, three concern the watchtower, four drive CLBOSS, three handle payments, two keep and restore the channel database's replica (one of them hidden), one is hidden and exists for a companion package, and the rest are credentials, recovery and information.
 
 ### Configuration — General Settings, Plugins, Experimental Features
 
@@ -204,12 +206,28 @@ Shows the 12 seed words backing the on-chain wallet, for disaster recovery, as a
 
 ### Rescan Blockchain
 
-Re-scans the chain for wallet outputs. Run it after a restore, or when an on-chain balance is missing.
+Re-scans the chain for wallet outputs. Run it after recovering without a database replica, or when an on-chain balance is missing.
 
 - **Input:** a depth from the tip, or an absolute block height written with a leading hyphen.
 - **What it changes:** sets the `rescan` request flag, which the next start turns into a `lightningd` argument and then clears.
 - **Cost:** hours. `check-synced` stays red for the duration; leave the node and Bitcoin running.
 - **Repeat safety:** safe to re-run. Because the flag is only consumed once the node answers RPC, a request survives a failed start rather than being silently dropped.
+
+### Database Replica
+
+Keeps a continuous copy of the channel database on a shared volume, so that a restore can resume the node rather than force-close its channels. Only while running.
+
+- **Input:** a shared volume, or Off. Only volumes Core Lightning has been granted read/write access to and that sit on an attached drive (`kind` `disk`) are offered. `local` volumes are refused because they share the server's data drive — a volume restored from a StartOS backup also comes back as `local`, and is a stale snapshot — and `network` shares are refused because SQLite over SMB is untested here and upstream recommends NFSv4. The condition is `replicaCapable` in `startos/channelDatabase.ts`.
+- **What it changes:** reads the node id from `getinfo` (or the stored one, if `lightningd` is down), creates `<node id>/` on the volume, and stores `dbReplica`. Off stores `null` and leaves the replica files where they are. Either way the node restarts; on the first start with a new replica, `lightningd` copies the whole database to it.
+- **Consequence:** while it is on, Core Lightning does not run without the replica. If the grant is revoked or made read-only, or the drive is unavailable, `main` starts no daemons and the `db-replica` health check says why; turning the replica off, or choosing another volume, starts the node again.
+- **Repeat safety:** safe. A replica left by an earlier session is overwritten from the main database when the node starts.
+
+### Restore Database from Replica — hidden
+
+Raised as a **critical** task after a restore of a node that kept a replica, or when the main database is missing or empty while a replica is configured. Only while stopped. Neither choice runs over a populated main database.
+
+- **From replica:** select a granted read/write `disk` volume and confirm that no copy of the node has run since the replica was last written. There is no default volume: IDs can change across servers, and more than one drive can hold a copy of the same node. The action reads a non-empty `<node id>/lightningd.sqlite3` and any `-journal` or `-wal` from the read-only mount. It stages them on the main volume, saves the selected volume and clears `restore` before committing the staged copy. An interrupted action can be retried while the task holds the node stopped. On startup the package installs the staged sidecars and database, without replacing a populated main database.
+- **Without replica:** clears staged files and orphaned sidecars, stores `dbReplica` as `null`, sets `restore` and raises Rescan Blockchain. The force-closing recovery in [Backups and Restore](#backups-and-restore) runs.
 
 ### Create UI Password / Reset UI Password
 
@@ -252,30 +270,34 @@ CLBOSS rebalances only through the **xrebalance** plugin, so the Plugins action 
 
 ## Tasks
 
-The package raises Create UI Password until the user has a UI password, and Rescan Blockchain after a restore; a companion package can raise the hidden Clearnet VPN action as another.
+The package raises Create UI Password until the user has a UI password, Rescan Blockchain on the emergency-recovery path, and Restore Database from Replica after a restore of a node that kept a replica; a companion package can raise the hidden Clearnet VPN action as another.
 
-| Task               | Severity    | Raised when                                                             | Cleared when                                                         |
-| ------------------ | ----------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Create UI Password | `important` | On init while `uiPasswordSet` is false or `config.json` has no password | The action runs                                                      |
-| Rescan Blockchain  | `important` | Immediately after a backup restore                                      | The action runs                                                      |
-| Clearnet VPN       | `important` | Only when a companion package raises it with a tunnel for this node     | The stored configuration matches what the companion package proposes |
+| Task                          | Severity    | Raised when                                                                                                                    | Cleared when                                                         |
+| ----------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| Create UI Password            | `important` | On init while `uiPasswordSet` is false or `config.json` has no password                                                        | The action runs                                                      |
+| Rescan Blockchain             | `important` | On entering emergency recovery without a replica                                                                               | The action runs                                                      |
+| Restore Database from Replica | `critical`  | After restoring a backup with `dbReplica` set, or when the configured replica has no populated main database or staged restore | The action runs                                                      |
+| Clearnet VPN                  | `important` | Only when a companion package raises it with a tunnel for this node                                                            | The stored configuration matches what the companion package proposes |
 
-Create UI Password is `important` rather than `critical` because the UI is already locked; blocking start would only take a running node offline. Rescan Blockchain is raised because a restored node reports an **on-chain balance of zero** until the chain is rescanned, and nothing else in the interface explains why. `important` rather than `critical`: the node should keep running — indeed it must, for the rescan to proceed.
+Restore Database from Replica is `critical` so the node cannot start on an empty database before the user chooses: `lightningd` started that way would copy the empty database over the replica.
+
+Create UI Password is `important` rather than `critical` because the UI is already locked; blocking start would only take a running node offline. Rescan Blockchain is raised because a node recovering without a replica reports an **on-chain balance of zero** until the chain is rescanned, and nothing else in the interface explains why. `important` rather than `critical`: the node should keep running — indeed it must, for the rescan to proceed.
 
 ## Health Checks
 
-Three checks are always present, with five more for conditional features or recovery states.
+Three checks are always present, with six more for conditional features or recovery states.
 
-| Check                  | Displayed                     | Method                                               | Present                                   |
-| ---------------------- | ----------------------------- | ---------------------------------------------------- | ----------------------------------------- |
-| `lightningd`           | "RPC Interface"               | `lightning-cli getinfo` succeeds within three tries  | always                                    |
-| `cln-application`      | "Web Interface"               | The UI's port is listening                           | always                                    |
-| `check-synced`         | "Synced"                      | `getinfo`'s sync warnings, and Bitcoin's block count | always                                    |
-| `watchtower-server`    | "TEOS Watchtower Server"      | `teos-cli gettowerinfo` succeeds                     | while the watchtower server is enabled    |
-| `watchtowers`          | "Watchtowers"                 | `listtowers` status of every subscribed tower        | while towers are subscribed               |
-| `custom-external-host` | "Custom External Host"        | Always fails, with an explanation                    | while Tor Only and a custom host conflict |
-| `vpn-tunnel`           | "Clearnet VPN"                | Age of the tunnel's last WireGuard handshake         | while a tunnel is configured              |
-| `restored`             | "Backup Restoration Detected" | Always fails, with an explanation                    | after an emergency recovery               |
+| Check                  | Displayed                     | Method                                                | Present                                   |
+| ---------------------- | ----------------------------- | ----------------------------------------------------- | ----------------------------------------- |
+| `lightningd`           | "RPC Interface"               | `lightning-cli getinfo` succeeds within three tries   | always                                    |
+| `cln-application`      | "Web Interface"               | The UI's port is listening                            | always                                    |
+| `check-synced`         | "Synced"                      | `getinfo`'s sync warnings, and Bitcoin's block count  | always                                    |
+| `watchtower-server`    | "TEOS Watchtower Server"      | `teos-cli gettowerinfo` succeeds                      | while the watchtower server is enabled    |
+| `watchtowers`          | "Watchtowers"                 | `listtowers` status of every subscribed tower         | while towers are subscribed               |
+| `custom-external-host` | "Custom External Host"        | Always fails, with an explanation                     | while Tor Only and a custom host conflict |
+| `vpn-tunnel`           | "Clearnet VPN"                | Age of the tunnel's last WireGuard handshake          | while a tunnel is configured              |
+| `restored`             | "Backup Restoration Detected" | Always fails, with an explanation                     | after an emergency recovery               |
+| `db-replica`           | "Database Replica"            | Succeeds naming the volume, or fails naming the fault | while a replica is configured             |
 
 **`check-synced` distinguishes three states**, which is what makes it worth reading: Bitcoin not yet synced, the node catching up to Bitcoin (reported as a block count against Bitcoin's own), and synced. It fails only when `lightning-cli` itself errors on three tries in a row, so a red check here is the node, not the chain.
 
@@ -283,18 +305,22 @@ Three checks are always present, with five more for conditional features or reco
 
 **`vpn-tunnel` reads the tunnel's last handshake.** `starting` until the first one, `failure` once it is more than three minutes old — WireGuard rekeys about every two minutes under traffic. A failing tunnel does not leak: the routing rules the package installs send clearnet traffic nowhere but the tunnel, and drop it if the tunnel's interface goes away, so it is never sent over the ISP connection. The `vpn` oneshot that brings the tunnel up runs before `lightningd` and blocks it if the tunnel cannot be created.
 
+**`db-replica` is the only check when it fails.** With a replica configured, `main` starts no daemons when there is no populated main database or staged restore (it raises Restore Database from Replica), or when the grant is gone, read-only, not on an attached drive, or the drive cannot be mounted. Daemon retries also recheck the main database and go through this guard if it disappears. Otherwise the check succeeds once `lightningd` is up.
+
 **Two checks are deliberate permanent failures**, used as a way to say something the interface has nowhere else to put. `custom-external-host` reports that an announced address is being suppressed by Tor Only, and names both settings to change. `restored` reports that an emergency recovery has happened and that the node should be drained and reinstalled rather than kept in service — a state that is not a fault in the running software but is a serious one for the operator.
 
 ## Backups and Restore
 
 The `main` volume is copied wholesale — `sdk.Backups.ofVolumes('main')` — but the exclusions are the substance, because **the channel database is deliberately not backed up.**
 
-- **Excluded:** `lightningd.sqlite3` and its write-ahead sidecars, the gossip store, the application log, and any `*.unparseable-*` copy the SDK sets aside of a config file it could not parse. Each backup also deletes these paths from the target, so a copy an earlier backup left there does not survive. The `public` volume is not backed up at all.
+- **Excluded:** `lightningd.sqlite3`, its journal and write-ahead sidecars, any staged replica restore, the gossip store, the application log, and any `*.unparseable-*` copy the SDK sets aside of a config file it could not parse. Each backup also deletes these paths from the target, so a copy an earlier backup left there does not survive. The `public` volume is not backed up at all.
 - **Included:** `hsm_secret`, `config`, `store.json`, the emergency-recovery file, the watchtower's data, and the UI's settings.
 
-Restoring a Lightning node's channel database is dangerous — a stale copy claims a channel state the network has moved past — so this package does not restore one. What comes back is the node's identity and enough to recover funds, not a resumable node.
+Restoring a Lightning node's channel database is dangerous — a stale copy claims a channel state the network has moved past — so this package does not restore one from a backup. What comes back is the node's identity and enough to recover funds. A node can be resumed only from its [Database Replica](#database-replica), which is current to the last write.
 
-**What a restore therefore does, automatically:**
+**With a replica configured in the backup**, the restore raises the critical [Restore Database from Replica](#restore-database-from-replica--hidden) task. The node stays stopped until the user chooses. Restoring from the replica skips steps 2, 3 and 4. The replica itself is never part of a service backup: StartOS backs shared volumes up separately, and such a copy restores as a stale `local` volume, which Database Replica refuses.
+
+**What a restore without a replica does, automatically:**
 
 1. The emergency-recovery file is copied aside before anything runs. Upstream's own plugin rewrites that file to describe the _current_ channel set, so the restored copy is the last record able to reconstruct the pre-backup channels, and the copy is never touched again.
 2. `emergencyrecover` runs, and a permanently-failing health check appears saying what that means: **all channels will be force-closed**, funds swept on-chain, and the node should be drained and reinstalled afterwards rather than kept.
@@ -303,7 +329,7 @@ Restoring a Lightning node's channel database is dangerous — a stale copy clai
 
 ## Limitations and Differences
 
-1. **A restore is a recovery, not a resumption.** Channels are force-closed by design; plan to sweep the funds and reinstall.
+1. **A restore is a recovery, not a resumption**, unless Database Replica was on. Without a replica, channels are force-closed by design; plan to sweep the funds and reinstall.
 2. **The channel database is excluded from backups**, deliberately.
 3. **CLNrest is served as plaintext by the node**, with TLS added at the edge for LAN and clearnet only.
 4. **gRPC cannot be reached through a StartOS TLS listener**, terminating or passthrough, because the plugin authenticates clients with their own certificates and its own certificate names only `cln` and `localhost`.
@@ -311,7 +337,8 @@ Restoring a Lightning node's channel database is dangerous — a stale copy clai
 6. **The watchtower is not configurable.** Its ports, bind addresses, and subscription parameters are fixed.
 7. **Plugins are those built into the image.** Adding another means changing the image, not dropping a file on the volume.
 8. **No riscv64 build**, and on hardware without a native image the aarch64 build runs emulated.
-9. **An `hsm_secret` protected by a passphrase cannot be used.** `hsm-passphrase` (formerly `encrypted-hsm`) prompts on a terminal at startup, which the service does not have. A legacy encrypted secret must be decrypted with `lightning-hsmtool decrypt` before it is copied in.
+9. **Database Replica accepts only a volume on an attached drive.** The server's data drive and network shares are refused, and the node stops if the drive goes away.
+10. **An `hsm_secret` protected by a passphrase cannot be used.** `hsm-passphrase` (formerly `encrypted-hsm`) prompts on a terminal at startup, which the service does not have. A legacy encrypted secret must be decrypted with `lightning-hsmtool decrypt` before it is copied in.
 
 ---
 
@@ -329,6 +356,8 @@ subcontainers:
 volumes:
   main: /root/.lightning
   public: /mnt/public # rpc socket and credentials for dependents, one dir per tier; not backed up
+shared_volumes:
+  db-replica: /mnt/db-replica # in lightning-sub, only while Database Replica is on; replica at <node id>/lightningd.sqlite3
 file_models:
   - /root/.lightning/config
   - /root/.lightning/store.json
@@ -379,10 +408,13 @@ actions:
   - pay-invoice # only-running; a companion service may raise it as a task
   - receive-payment # only-running
   - clearnet-vpn # hidden; raised as a task by a companion package
+  - database-replica # only-running; disk shared volumes only
+  - restore-database # hidden, only-stopped; raised as a critical task
 tasks:
   - { action: reset-password, severity: important } # until a UI password exists
   - { action: rescan-blockchain, severity: important } # raised after a restore
   - { action: clearnet-vpn, severity: important } # only when a companion package raises it
+  - { action: restore-database, severity: critical } # after restoring a node that kept a replica, or with the main DB missing
 health_checks:
   - lightningd # displayed "RPC Interface"
   - cln-application # displayed "Web Interface"
@@ -392,4 +424,5 @@ health_checks:
   - custom-external-host # only while Tor Only conflicts with a custom host
   - vpn-tunnel # displayed "Clearnet VPN"; only while a tunnel is configured; last-handshake age
   - restored # only after an emergency recovery
+  - db-replica # while a replica is configured; alone, failing, when the replica or the main DB is unusable
 ```

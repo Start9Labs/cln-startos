@@ -14,6 +14,8 @@ import { rescanBlockchain } from './rescanBlockchain'
 import { nodeInfo } from './nodeInfo'
 import { displaySeed } from './displaySeed'
 import { clearnetVpn } from './clearnetVpn'
+import { databaseReplica } from './databaseReplica'
+import { restoreDatabase } from './restoreDatabase'
 import { decodeInvoiceAction } from './decodeInvoice'
 import { payInvoice } from './payInvoice'
 import { receivePayment } from './receivePayment'
@@ -40,6 +42,8 @@ export const actions = sdk.Actions.of()
   .addAction(rescanBlockchain)
   .addAction(nodeInfo)
   .addAction(clearnetVpn)
+  .addAction(databaseReplica)
+  .addAction(restoreDatabase)
   .addAction(decodeInvoiceAction)
   .addAction(payInvoice)
   .addAction(receivePayment)

@@ -1,3 +1,4 @@
+import { T } from '@start9labs/start-sdk'
 import { storeJson } from '../fileModels/store.json'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
@@ -53,3 +54,13 @@ export const rescanBlockchain = sdk.Action.withInput(
     }
   },
 )
+
+// A restored wallet database is empty: the balance reads zero until a
+// blockchain rescan re-discovers the wallet's coins, and nothing else in the
+// UI says so.
+export const raiseRescanTask = (effects: T.Effects) =>
+  sdk.action.createOwnTask(effects, rescanBlockchain, 'important', {
+    reason: i18n(
+      'After restoring from backup, your on-chain balance reads zero until the blockchain is rescanned. Run this action with a blockheight from before your node was first created, prefixed with a hyphen (for example -800000). The rescan takes hours; the Synced health check stays red while it works — leave Core Lightning and Bitcoin running until it turns green.',
+    ),
+  })
