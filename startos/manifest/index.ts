@@ -12,6 +12,7 @@ export const manifest = setupManifest({
   description: { short, long },
   volumes: ['main', 'public'],
   virtualNetworking: true,
+  sharedVolumes: true,
   images: {
     lightning: {
       source: {

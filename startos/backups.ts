@@ -1,5 +1,9 @@
 import { copyFile } from 'fs/promises'
-import { rescanBlockchain } from './actions/rescanBlockchain'
+import {
+  prepareEmergencyRecovery,
+  requestReplicaRestore,
+} from './actions/restoreDatabase'
+import { channelDbBackupExclusions } from './channelDatabase'
 import { storeJson } from './fileModels/store.json'
 import { i18n } from './i18n'
 import { sdk } from './sdk'
@@ -9,9 +13,7 @@ export const { createBackup, restoreInit } = sdk.setupBackups(
     sdk.Backups.ofVolumes('main')
       .setOptions({
         exclude: [
-          'bitcoin/lightningd.sqlite3',
-          'bitcoin/lightningd.sqlite3-wal',
-          'bitcoin/lightningd.sqlite3-shm',
+          ...channelDbBackupExclusions,
           'bitcoin/gossip_store',
           'data/app/application-cln.log',
           // Copies the SDK sets aside of config files it couldn't parse.
@@ -31,15 +33,15 @@ export const { createBackup, restoreInit } = sdk.setupBackups(
           `${scb}.restored-${new Date().toISOString().slice(0, 10)}`,
         ).catch(() => {})
 
-        await storeJson.merge(effects, { restore: true })
-
-        // A restored wallet database is empty: the balance reads zero until a
-        // blockchain rescan re-discovers the wallet's coins, and nothing else
-        // in the UI says so.
-        await sdk.action.createOwnTask(effects, rescanBlockchain, 'important', {
-          reason: i18n(
-            'After restoring from backup, your on-chain balance reads zero until the blockchain is rescanned. Run this action with a blockheight from before your node was first created, prefixed with a hyphen (for example -800000). The rescan takes hours; the Synced health check stays red while it works — leave Core Lightning and Bitcoin running until it turns green.',
-          ),
-        })
+        if (await storeJson.read((s) => s.dbReplica).once()) {
+          await requestReplicaRestore(
+            effects,
+            i18n(
+              'This node kept a replica of its channel database. Restore the database from the replica to resume your channels, or recover without it by force-closing every channel.',
+            ),
+          )
+        } else {
+          await prepareEmergencyRecovery(effects)
+        }
       }),
 )

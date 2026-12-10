@@ -409,6 +409,41 @@ const dict = {
   'Delete records of peer connections, disconnections and other network events older than this.': 391,
   'kept forever': 392,
   'The auto-clean age is too large.': 393,
+
+  // channelDatabase.ts
+  'Database Replica': 394,
+  'The channel database is missing or empty. Run Restore Database from Replica.': 395,
+  'Core Lightning no longer has the shared volume chosen in Database Replica. Grant it again, or turn Database Replica off.': 396,
+  'Core Lightning has read-only access to ${volume}. Grant it read and write access.': 397,
+  '${volume} is not on an attached drive. Choose another volume in Database Replica, or turn it off.': 398,
+  'The drive holding ${volume} is not available. Reconnect it, or turn Database Replica off.': 399,
+  'Every database change is copied to ${volume}.': 400,
+
+  // actions/databaseReplica.ts (database replica)
+  "Keep a continuous copy of the channel database on a shared volume, so that a restore from backup can resume your channels instead of force-closing them. Choose a volume on a separate drive from the server's data drive. Core Lightning stops if that drive goes away, and stays stopped until it returns or the replica is turned off.": 401,
+  'Shared volume': 402,
+  "A shared volume on an attached drive appears here once you grant Core Lightning read and write access to it. Volumes on the server's data drive, volumes restored from a backup and network shares are not offered.": 403,
+  Off: 404,
+  'Grant Core Lightning read and write access to a shared volume on an attached drive first, then choose it here.': 405,
+  'Could not read the node id: ${error}': 406,
+
+  // actions/restoreDatabase.ts (database replica)
+  'Restore Database from Replica': 407,
+  'Bring back the channel database from its replica, so the node resumes its channels. Without the replica, Core Lightning recovers its funds by force-closing every channel.': 408,
+  Recover: 409,
+  'From replica': 410,
+  'The shared volume holding the replica, on its attached drive. Grant Core Lightning read and write access to it for it to appear here; Core Lightning keeps writing the replica there afterwards.': 411,
+  'Without replica: recover by force-closing all channels': 412,
+  'No copy of this node has run since the replica was last written': 413,
+  "Starting from a replica that is behind your channels' latest state can lose the funds in them. A replica is out of date if this node ran on another server, or here with Database Replica turned off, after it was last written.": 414,
+  'This node has no record of a replica. Choose Without replica instead.': 415,
+  'Core Lightning already has a channel database, so it was not replaced.': 416,
+  'Grant Core Lightning read and write access to the shared volume holding the replica, then choose it here.': 417,
+  '${volume} holds no non-empty replica of node ${nodeId}.': 418,
+  'Confirm that no copy of this node has run since the replica was last written.': 420,
+
+  // backups.ts (database replica)
+  'This node kept a replica of its channel database. Restore the database from the replica to resume your channels, or recover without it by force-closing every channel.': 419,
 } as const
 
 /**
