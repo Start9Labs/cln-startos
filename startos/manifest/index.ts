@@ -26,7 +26,7 @@ export const manifest = setupManifest({
     ui: {
       source: {
         dockerTag:
-          'ghcr.io/elementsproject/cln-application:26.12.2@sha256:aa5040643972a34619e4dcc99badc313d880dda6e07949b686d41cf08ff34f69',
+          'ghcr.io/elementsproject/cln-application:26.12.3@sha256:f67b4de48aa94a16438ac368ccc861876e7305036030e8f5f8f0b59fe6df512a',
       },
       arch: ['x86_64', 'aarch64'],
       emulateMissing: true,
