@@ -4,15 +4,15 @@ export const current = VersionInfo.of({
   version: '26.6.10:21',
   releaseNotes: {
     en_US:
-      "Database Replica warns that the replica is not encrypted and holds the node's runes, so keep its drive physically secure.",
+      "Database Replica warns that anyone holding the replica's drive can use the node's runes, so keep it as secure as the server itself.",
     es_ES:
-      'Réplica de la base de datos advierte que la réplica no está cifrada y contiene las runas del nodo, así que mantén su unidad físicamente segura.',
+      'Réplica de la base de datos advierte que cualquiera que tenga la unidad de la réplica puede usar las runas del nodo, así que mantenla tan segura como el propio servidor.',
     de_DE:
-      'Datenbankreplikat weist darauf hin, dass das Replikat nicht verschlüsselt ist und die Runes des Nodes enthält; bewahre sein Laufwerk daher physisch sicher auf.',
+      'Datenbankreplikat weist darauf hin, dass jeder, der das Laufwerk des Replikats hat, die Runes des Nodes verwenden kann; bewahre es daher so sicher auf wie den Server selbst.',
     pl_PL:
-      'Replika bazy danych ostrzega, że replika nie jest zaszyfrowana i zawiera runy węzła, więc przechowuj jej dysk w fizycznie bezpiecznym miejscu.',
+      'Replika bazy danych ostrzega, że każdy, kto ma dysk z repliką, może użyć run węzła, więc przechowuj go tak bezpiecznie jak sam serwer.',
     fr_FR:
-      'Réplique de la base de données avertit que la réplique n’est pas chiffrée et contient les runes du nœud : gardez donc son disque en lieu sûr.',
+      'Réplique de la base de données avertit que quiconque détient le disque de la réplique peut utiliser les runes du nœud : gardez-le donc aussi bien protégé que le serveur lui-même.',
   },
   migrations: {
     up: async () => {},

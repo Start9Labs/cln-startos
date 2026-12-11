@@ -18,7 +18,7 @@ export const databaseReplica = sdk.Action.withInput(
       "Keep a continuous copy of the channel database on a shared volume, so that a restore from backup can resume your channels instead of force-closing them. Choose a volume on a separate drive from the server's data drive. Core Lightning stops if that drive goes away, and stays stopped until it returns or the replica is turned off.",
     ),
     warning: i18n(
-      "The replica is not encrypted. It holds the runes apps use to connect to this node, some with full control of its funds, and the node's payment history. Keep the drive physically secure. If it is lost or stolen, run Revoke All Runes, then reconnect each app with a new rune.",
+      "Anyone holding the replica's drive can read the runes apps use to connect to this node, some with full control of its funds, and the node's payment history. Keep the drive as secure as the server itself. If it is lost or stolen, run Revoke All Runes, then reconnect each app with a new rune.",
     ),
     allowedStatuses: 'only-running',
     group: null,
