@@ -446,7 +446,7 @@ const dict = {
   // backups.ts (database replica)
   'This node kept a replica of its channel database. Restore the database from the replica to resume your channels, or recover without it by force-closing every channel.': 419,
   // main.ts (database replica)
-  'The RPC interface is not ready. If the replica on ${volume} is new or its drive was away, Core Lightning first copies the whole channel database to it, which can take several minutes.': 422,
+  'The RPC interface is not ready. If the replica on ${volume} is new or out of date (its drive was disconnected while Core Lightning ran, or the node ran with Database Replica off or set to another volume), Core Lightning first copies the whole channel database to it, which can take several minutes.': 422,
 } as const
 
 /**

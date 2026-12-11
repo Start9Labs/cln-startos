@@ -302,7 +302,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
             message:
               replica.kind === 'ready'
                 ? i18n(
-                    'The RPC interface is not ready. If the replica on ${volume} is new or its drive was away, Core Lightning first copies the whole channel database to it, which can take several minutes.',
+                    'The RPC interface is not ready. If the replica on ${volume} is new or out of date (its drive was disconnected while Core Lightning ran, or the node ran with Database Replica off or set to another volume), Core Lightning first copies the whole channel database to it, which can take several minutes.',
                     { volume: replica.volume },
                   )
                 : i18n('The RPC interface is not ready'),
