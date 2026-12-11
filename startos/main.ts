@@ -300,7 +300,13 @@ export const main = sdk.setupMain(async ({ effects }) => {
             }
           }
           return {
-            message: i18n('The RPC interface is not ready'),
+            message:
+              replica.kind === 'ready'
+                ? i18n(
+                    'Bringing the replica on ${volume} up to date. If the replica is new or its drive was away, this copies the whole channel database and can take several minutes.',
+                    { volume: replica.volume },
+                  )
+                : i18n('The RPC interface is not ready'),
             result: 'starting',
           }
         },

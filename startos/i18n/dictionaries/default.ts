@@ -445,6 +445,8 @@ const dict = {
 
   // backups.ts (database replica)
   'This node kept a replica of its channel database. Restore the database from the replica to resume your channels, or recover without it by force-closing every channel.': 419,
+  // main.ts (database replica)
+  'Bringing the replica on ${volume} up to date. If the replica is new or its drive was away, this copies the whole channel database and can take several minutes.': 422,
 } as const
 
 /**

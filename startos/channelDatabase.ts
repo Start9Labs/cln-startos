@@ -246,6 +246,7 @@ export async function prepareDatabaseReplica(
   }
   return {
     kind: 'ready' as const,
+    volume: name,
     walletArg: `--wallet=sqlite3://${rootDir}/${dbPath}:${replicaDb(selection.nodeId)}`,
     health: replicaHealth(
       'success',
