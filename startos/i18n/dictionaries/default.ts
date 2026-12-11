@@ -426,7 +426,7 @@ const dict = {
   Off: 404,
   'Grant Core Lightning read and write access to a shared volume on an attached drive first, then choose it here.': 405,
   'Could not read the node id: ${error}': 406,
-  "Anyone holding the replica's drive can read the runes apps use to connect to this node, some with full control of its funds, and the node's payment history. Keep the drive as secure as the server itself. If it is lost or stolen, run Revoke All Runes, then reconnect each app with a new rune.": 421,
+  "Anyone holding the replica's drive can read the runes apps use to connect to this node, some with full control of its funds, and the node's payment history. Keep the drive as secure as the server itself.\n\nIf the drive is lost or stolen, select **${off}** to let Core Lightning start without it. Once the node is back up, run **${revokeRunes}** and reconnect affected apps with new runes.": 421,
 
   // actions/restoreDatabase.ts (database replica)
   'Restore Database from Replica': 407,

@@ -398,7 +398,7 @@ export default {
     418: '${volume} no contiene ninguna réplica no vacía del nodo ${nodeId}.',
     419: 'Este nodo mantenía una réplica de su base de datos de canales. Restaura la base de datos desde la réplica para reanudar tus canales, o recupera sin ella cerrando forzosamente todos los canales.',
     420: 'Confirma que no se ha ejecutado ninguna copia de este nodo desde la última escritura de la réplica.',
-    421: 'Cualquiera que tenga la unidad de la réplica puede leer las runas que usan las aplicaciones para conectarse a este nodo, algunas con control total de sus fondos, y el historial de pagos del nodo. Mantén la unidad tan segura como el propio servidor. Si la pierdes o te la roban, ejecuta Revocar todas las runas y vuelve a conectar cada aplicación con una runa nueva.',
+    421: 'Cualquiera que tenga la unidad de la réplica puede leer las runas que usan las aplicaciones para conectarse a este nodo, algunas con control total de sus fondos, y el historial de pagos del nodo. Mantén la unidad tan segura como el propio servidor.\n\nSi la pierdes o te la roban, selecciona **${off}** para que Core Lightning pueda iniciarse sin ella. Cuando el nodo vuelva a estar operativo, ejecuta **${revokeRunes}** y vuelve a conectar las aplicaciones afectadas con runas nuevas.',
   },
   de_DE: {
     0: 'Core Lightning wird gestartet!',
@@ -797,7 +797,7 @@ export default {
     418: '${volume} enthält kein nicht leeres Replikat des Nodes ${nodeId}.',
     419: 'Dieser Node hielt ein Replikat seiner Kanaldatenbank. Stelle die Datenbank aus dem Replikat wieder her, um deine Kanäle fortzusetzen, oder stelle ohne es wieder her, indem jeder Kanal zwangsweise geschlossen wird.',
     420: 'Bestätige, dass der Node seit dem letzten Schreiben des Replikats auf keinem System gelaufen ist.',
-    421: 'Wer das Laufwerk des Replikats hat, kann die Runes lesen, mit denen sich Apps mit diesem Node verbinden, manche davon mit voller Kontrolle über seine Mittel, sowie den Zahlungsverlauf des Nodes. Bewahre das Laufwerk so sicher auf wie den Server selbst. Geht es verloren oder wird es gestohlen, führe Alle Runes widerrufen aus und verbinde danach jede App mit einer neuen Rune.',
+    421: 'Wer das Laufwerk des Replikats hat, kann die Runes lesen, mit denen sich Apps mit diesem Node verbinden, manche davon mit voller Kontrolle über seine Mittel, sowie den Zahlungsverlauf des Nodes. Bewahre das Laufwerk so sicher auf wie den Server selbst.\n\nGeht es verloren oder wird es gestohlen, wähle **${off}**, damit Core Lightning ohne das Laufwerk starten kann. Sobald der Node wieder läuft, führe **${revokeRunes}** aus und verbinde die betroffenen Apps mit neuen Runes.',
   },
   pl_PL: {
     0: 'Uruchamianie Core Lightning!',
@@ -1196,7 +1196,7 @@ export default {
     418: '${volume} nie zawiera niepustej repliki węzła ${nodeId}.',
     419: 'Ten węzeł utrzymywał replikę swojej bazy danych kanałów. Przywróć bazę danych z repliki, aby wznowić kanały, lub odzyskaj bez niej, wymuszając zamknięcie wszystkich kanałów.',
     420: 'Potwierdź, że od ostatniego zapisu repliki nie działała żadna kopia tego węzła.',
-    421: 'Każdy, kto ma dysk z repliką, może odczytać runy, których aplikacje używają do łączenia się z tym węzłem, w tym niektóre z pełną kontrolą nad jego środkami, oraz historię płatności węzła. Przechowuj dysk tak bezpiecznie jak sam serwer. Jeśli zostanie zgubiony lub skradziony, uruchom akcję Unieważnij wszystkie runy, a następnie połącz ponownie każdą aplikację, używając nowej runy.',
+    421: 'Każdy, kto ma dysk z repliką, może odczytać runy, których aplikacje używają do łączenia się z tym węzłem, w tym niektóre z pełną kontrolą nad jego środkami, oraz historię płatności węzła. Przechowuj dysk tak bezpiecznie jak sam serwer.\n\nJeśli dysk zaginie lub zostanie skradziony, wybierz **${off}**, aby Core Lightning mógł uruchomić się bez niego. Gdy węzeł znów będzie działać, uruchom akcję **${revokeRunes}** i ponownie połącz aplikacje, których to dotyczy, za pomocą nowych run.',
   },
   fr_FR: {
     0: 'Démarrage de Core Lightning !',
@@ -1595,6 +1595,6 @@ export default {
     418: '${volume} ne contient aucune réplique non vide du nœud ${nodeId}.',
     419: 'Ce nœud conservait une réplique de sa base de données des canaux. Restaurez la base de données depuis la réplique pour reprendre vos canaux, ou récupérez sans elle en fermant de force chaque canal.',
     420: 'Confirmez qu’aucune copie de ce nœud n’a fonctionné depuis la dernière écriture de la réplique.',
-    421: 'Quiconque détient le disque de la réplique peut lire les runes que les applications utilisent pour se connecter à ce nœud, dont certaines ont le contrôle total de ses fonds, ainsi que l’historique des paiements du nœud. Gardez le disque aussi bien protégé que le serveur lui-même. S’il est perdu ou volé, exécutez Révoquer toutes les runes, puis reconnectez chaque application avec une nouvelle rune.',
+    421: 'Quiconque détient le disque de la réplique peut lire les runes que les applications utilisent pour se connecter à ce nœud, dont certaines ont le contrôle total de ses fonds, ainsi que l’historique des paiements du nœud. Gardez le disque aussi bien protégé que le serveur lui-même.\n\nSi le disque est perdu ou volé, sélectionnez **${off}** pour que Core Lightning puisse démarrer sans lui. Une fois le nœud de nouveau en service, exécutez **${revokeRunes}**, puis reconnectez les applications concernées avec de nouvelles runes.',
   },
 } satisfies Record<string, LangDict>
