@@ -4,7 +4,7 @@ import { i18n } from '../i18n'
 import { sdk } from '../sdk'
 import { cliJson, errorMessage, mainMounts, rootDir } from '../utils'
 import { clbossPlugin } from './config/plugins'
-import { literal, row, sats } from './payments'
+import { row, sats } from './payments'
 
 const { InputSpec, Value } = sdk
 
@@ -46,7 +46,7 @@ const clboss = async (effects: T.Effects, args: string[]) => {
   if (res.exitCode !== 0) {
     throw new Error(
       i18n('CLBOSS refused the request: ${error}', {
-        error: literal(errorMessage(res)),
+        error: errorMessage(res),
       }),
     )
   }

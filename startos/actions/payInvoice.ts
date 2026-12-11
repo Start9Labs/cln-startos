@@ -2,14 +2,7 @@ import { T } from '@start9labs/start-sdk'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
 import { cliJson, errorMessage, mainMounts, rootDir } from '../utils'
-import {
-  Decoded,
-  decodeInvoice,
-  literal,
-  multilineRow,
-  row,
-  sats,
-} from './payments'
+import { Decoded, decodeInvoice, multilineRow, row, sats } from './payments'
 
 const { InputSpec, Value, Variants } = sdk
 
@@ -246,7 +239,7 @@ export const payInvoice = sdk.Action.withInput(
           } else {
             throw new Error(
               i18n('Payment failed: ${reason}', {
-                reason: literal(errorMessage(payRes)),
+                reason: errorMessage(payRes),
               }),
             )
           }

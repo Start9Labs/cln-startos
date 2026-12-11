@@ -19,7 +19,6 @@ import {
   towerKey,
   towerNetAddr,
 } from './actions/watchtower/towerUri'
-import { literal } from './actions/payments'
 import { requestReplicaRestore } from './actions/restoreDatabase'
 import {
   hasPrimaryDatabase,
@@ -303,7 +302,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
             message:
               replica.kind === 'ready'
                 ? i18n(
-                    'Bringing the replica on ${volume} up to date. If the replica is new or its drive was away, this copies the whole channel database and can take several minutes.',
+                    'The RPC interface is not ready. If the replica on ${volume} is new or its drive was away, Core Lightning first copies the whole channel database to it, which can take several minutes.',
                     { volume: replica.volume },
                   )
                 : i18n('The RPC interface is not ready'),
@@ -819,7 +818,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
                   return {
                     result: 'failure',
                     message: i18n('Could not list watchtowers: ${error}', {
-                      error: literal(errorMessage(res)),
+                      error: errorMessage(res),
                     }),
                   }
                 }
@@ -846,7 +845,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
                       {
                         count: String(down.length),
                         total: String(statuses.length),
-                        towers: literal(down.map((t) => t.name).join(', ')),
+                        towers: down.map((t) => t.name).join(', '),
                       },
                     ),
                   }
@@ -862,7 +861,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
                       {
                         count: String(retrying.length),
                         total: String(statuses.length),
-                        towers: literal(retrying.map((t) => t.name).join(', ')),
+                        towers: retrying.map((t) => t.name).join(', '),
                       },
                     ),
                   }

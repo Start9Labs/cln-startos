@@ -12,7 +12,6 @@ import {
   rm,
 } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import { literal } from './actions/payments'
 import { type ReplicaSelection, storeJson } from './fileModels/store.json'
 import { i18n } from './i18n'
 import { sdk } from './sdk'
@@ -123,7 +122,7 @@ export async function stageReplicaRestore(
         if (!populated(await statIfPresent(source))) {
           throw new Error(
             i18n('${volume} holds no non-empty replica of node ${nodeId}.', {
-              volume: literal(volume.name),
+              volume: volume.name,
               nodeId,
             }),
           )
@@ -215,7 +214,7 @@ export async function prepareDatabaseReplica(
       ),
     )
   }
-  const name = literal(volume.name)
+  const name = volume.name
   if (volume.readonly) {
     return blocked(
       i18n(
