@@ -319,7 +319,7 @@ The `main` volume is copied wholesale — `sdk.Backups.ofVolumes('main')` — bu
 
 Restoring a Lightning node's channel database is dangerous — a stale copy claims a channel state the network has moved past — so this package does not restore one from a backup. What comes back is the node's identity and enough to recover funds. A node can be resumed only from its [Database Replica](#database-replica), which is current to the last write.
 
-**With a replica configured in the backup**, the restore raises the critical [Restore Database from Replica](#restore-database-from-replica--hidden) task. The node stays stopped until the user chooses. Restoring from the replica skips steps 2, 3 and 4. The replica itself is never part of a service backup: StartOS backs shared volumes up separately, and such a copy restores as a stale `local` volume, which Database Replica refuses, so leave the replica's shared volume out of StartOS backups.
+**With a replica configured in the backup**, the restore raises the critical [Restore Database from Replica](#restore-database-from-replica--hidden) task. The node stays stopped until the user chooses. Restoring from the replica skips steps 2, 3 and 4. The replica itself is never part of a service backup: StartOS backs shared volumes up separately, and such a copy restores as a stale `local` volume, which Database Replica refuses. A volume holding only the replica can therefore be left out of StartOS backups; one shared with other services' data still needs backing up.
 
 **What a restore without a replica does, automatically:**
 
