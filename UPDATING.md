@@ -90,6 +90,8 @@ For each independent upstream source below: a link to its canonical repo, one co
 
 ## Applying the bump
 
+**Whatever you bump, check each new method that lightningd or a bundled plugin registers with a name starting `list` or `get`, and each such name a plugin checks runes against without registering it, as CLNrest does `listclnrest-notifications` for its websocket.** Create Rune's Read-only allows it with no change here, so it must not change anything or return a secret or another app's request, as `getlog`, that websocket and `listinvoicerequests` do. To shut one out, add a `method/<name>` restriction to `readOnlyPreset` in `startos/actions/generateRune.ts`, add it to the exclusions the action's Permissions description lists in every locale, and tell users in the release notes to run **Revoke All Runes**: Read-only runes issued earlier admit every `list*` and `get*` method they don't name.
+
 ### lightningd
 
 - Update `CLN_VERSION` and both `CLN_SHA256_*` args in the `lightningd-tarball` stage of `Dockerfile`, taking the hashes from the GPG-verified `SHA256SUMS` for the `Ubuntu-22.04` tarballs. That build's glibc runs on the bookworm final stage, which is what every other binary in the image is compiled against — check that still holds if you move to a different tarball.
