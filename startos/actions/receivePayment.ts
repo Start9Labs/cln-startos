@@ -3,7 +3,7 @@ import { randomUUID } from 'crypto'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
 import { cliJson, errorMessage, mainMounts, rootDir } from '../utils'
-import { literal, row } from './payments'
+import { row } from './payments'
 
 const { InputSpec, Value } = sdk
 
@@ -74,7 +74,7 @@ export const receivePayment = sdk.Action.withInput(
     if (!created) {
       throw new Error(
         i18n('The invoice could not be created: ${error}', {
-          error: literal(errorMessage(res)),
+          error: errorMessage(res),
         }),
       )
     }

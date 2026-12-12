@@ -55,7 +55,7 @@ export const restoreDatabase = sdk.Action.withInput(
                 'No copy of this node has run since the replica was last written',
               ),
               description: i18n(
-                "Starting from a replica that is behind your channels' latest state can lose the funds in them. A replica is out of date if this node ran on another server, or here with Database Replica turned off, after it was last written.",
+                "Starting from a replica that is behind your channels' latest state can lose the funds in them. A replica is out of date if this node ran on another server, or here with Database Replica turned off or set to another volume, after it was last written.",
               ),
               default: false,
             }),

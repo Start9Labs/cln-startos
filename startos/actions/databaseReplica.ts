@@ -3,7 +3,6 @@ import { storeJson } from '../fileModels/store.json'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
 import { errorMessage, mainMounts, rootDir } from '../utils'
-import { literal } from './payments'
 
 const { InputSpec, Value } = sdk
 
@@ -91,7 +90,7 @@ export const databaseReplica = sdk.Action.withInput(
         if (!id) {
           throw new Error(
             i18n('Could not read the node id: ${error}', {
-              error: literal(errorMessage(getinfo)),
+              error: errorMessage(getinfo),
             }),
           )
         }

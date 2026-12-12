@@ -19,7 +19,6 @@ import {
   towerKey,
   towerNetAddr,
 } from './actions/watchtower/towerUri'
-import { literal } from './actions/payments'
 import { requestReplicaRestore } from './actions/restoreDatabase'
 import {
   hasPrimaryDatabase,
@@ -300,7 +299,13 @@ export const main = sdk.setupMain(async ({ effects }) => {
             }
           }
           return {
-            message: i18n('The RPC interface is not ready'),
+            message:
+              replica.kind === 'ready'
+                ? i18n(
+                    'The RPC interface is not ready. If the replica on ${volume} is new or out of date (its drive was disconnected or its access revoked while Core Lightning ran, or the node ran with Database Replica off or set to another volume), Core Lightning first copies the whole channel database to it, which can take several minutes.',
+                    { volume: replica.volume },
+                  )
+                : i18n('The RPC interface is not ready'),
             result: 'starting',
           }
         },
@@ -813,7 +818,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
                   return {
                     result: 'failure',
                     message: i18n('Could not list watchtowers: ${error}', {
-                      error: literal(errorMessage(res)),
+                      error: errorMessage(res),
                     }),
                   }
                 }
@@ -840,7 +845,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
                       {
                         count: String(down.length),
                         total: String(statuses.length),
-                        towers: literal(down.map((t) => t.name).join(', ')),
+                        towers: down.map((t) => t.name).join(', '),
                       },
                     ),
                   }
@@ -856,7 +861,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
                       {
                         count: String(retrying.length),
                         total: String(statuses.length),
-                        towers: literal(retrying.map((t) => t.name).join(', ')),
+                        towers: retrying.map((t) => t.name).join(', '),
                       },
                     ),
                   }

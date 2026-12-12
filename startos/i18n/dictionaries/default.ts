@@ -436,7 +436,7 @@ const dict = {
   'The shared volume holding the replica, on its attached drive. Grant Core Lightning read and write access to it for it to appear here; Core Lightning keeps writing the replica there afterwards.': 411,
   'Without replica: recover by force-closing all channels': 412,
   'No copy of this node has run since the replica was last written': 413,
-  "Starting from a replica that is behind your channels' latest state can lose the funds in them. A replica is out of date if this node ran on another server, or here with Database Replica turned off, after it was last written.": 414,
+  "Starting from a replica that is behind your channels' latest state can lose the funds in them. A replica is out of date if this node ran on another server, or here with Database Replica turned off or set to another volume, after it was last written.": 414,
   'This node has no record of a replica. Choose Without replica instead.': 415,
   'Core Lightning already has a channel database, so it was not replaced.': 416,
   'Grant Core Lightning read and write access to the shared volume holding the replica, then choose it here.': 417,
@@ -445,6 +445,8 @@ const dict = {
 
   // backups.ts (database replica)
   'This node kept a replica of its channel database. Restore the database from the replica to resume your channels, or recover without it by force-closing every channel.': 419,
+  // main.ts (database replica)
+  'The RPC interface is not ready. If the replica on ${volume} is new or out of date (its drive was disconnected or its access revoked while Core Lightning ran, or the node ran with Database Replica off or set to another volume), Core Lightning first copies the whole channel database to it, which can take several minutes.': 422,
 } as const
 
 /**

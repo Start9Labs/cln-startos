@@ -6,8 +6,6 @@ import { cliJson, errorMessage, mainMounts, rootDir } from '../utils'
 export const sats = (msat: number | undefined) =>
   msat === undefined ? '' : String(Math.floor(msat / 1000))
 
-export const literal = (text: string) => text.replace(/\$/g, '$$$$')
-
 export const multilineRow = (name: string, value: string) => ({
   name,
   description: null,
@@ -84,7 +82,7 @@ export async function decodeInvoice(
       if (!decoded?.valid || decoded.type !== 'bolt11 invoice') {
         throw new Error(
           i18n('The invoice could not be decoded: ${error}', {
-            error: literal(errorMessage(decodeRes)),
+            error: errorMessage(decodeRes),
           }),
         )
       }
