@@ -65,10 +65,10 @@ Two volumes.
 | ---------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `rpc`      | `lightning-rpc`, the node's RPC socket — full control    | `lightningd` itself: `rpc-file` is enforced to `/mnt/public/rpc/lightning-rpc`            |
 | `grpc`     | `ca.pem`, `client.pem`, `client-key.pem` — full control  | `export-credentials`, copied from the cln-grpc plugin's files in `bitcoin/` on each start |
-| `admin`    | `.commando-env` — an unrestricted rune and the node id   | `commando-config`                                                                         |
+| `admin`    | `.commando-env` — the admin rune and the node id         | `commando-config`                                                                         |
 | `payments` | `rune` — invoicing and paying only, for use over CLNRest | `export-credentials`                                                                      |
 
-The payments rune is restricted to `listfunds`, `invoice`, `pay`, `listinvoices`, `listpays` and `waitanyinvoice` (`paymentsRestrictions` in `startos/utils.ts`). On each start `commando-config` and `export-credentials` keep each existing rune if `checkrune` still accepts it (for `admin`, accepts `createrune`) and mint a new one otherwise, so after **Revoke All Runes** dependents get a fresh rune at the next start. A dependent that reads its rune only when it starts, such as Ride The Lightning, needs a restart to pick up the new one. Every copy is written to a temporary file and renamed into place, so a dependent never reads a partial file.
+The payments rune is restricted to `listfunds`, `invoice`, `pay`, `listinvoices`, `listpays` and `waitanyinvoice` (`paymentsRestrictions` in `startos/utils.ts`). On each start `commando-config` and `export-credentials` keep each existing rune if `checkrune` still accepts it and mint a new one otherwise, so after **Revoke All Runes** dependents get a fresh rune at the next start. A dependent that reads its rune only when it starts, such as Ride The Lightning, needs a restart to pick up the new one. Every copy is written to a temporary file and renamed into place, so a dependent never reads a partial file.
 
 Only Bitcoin's `public` volume is mounted, **read-only** at `/mnt/bitcoin`, which is how both `lightningd` and the watchtower read its RPC cookie without a password ever being stored; the rest of Bitcoin's data directory is not visible.
 
@@ -139,13 +139,15 @@ The peer, gRPC and watchtower ports are forwarded over TCP only.
 
 **gRPC is forwarded as a plain TCP port, with no StartOS TLS listener in front of it.** The plugin performs its own mutual TLS, and its certificate names only `cln` and `localhost`, so every client that verifies it sends `cln` as the TLS server name whatever address it dials. A terminating listener would present the device certificate and strip the client's; a passthrough listener routes by server name and refuses one that is not an address of the interface, which `cln` never is. The binding is a raw forward deliberately — either TLS arrangement would look correct and refuse every client.
 
-**CLNrest's address carries no credential.** Any installed service can read another's exported interfaces, query string included, so the unrestricted rune is handed out only by the **Show CLNrest Connection** action. The interface's scheme is overridden to `clnrest+https` or `clnrest+http` so that a wallet reading the scheme knows which transport to use — a bare `clnrest://` is assumed to be TLS, which would be wrong for the Tor address.
+**CLNrest's address carries no credential.** Any installed service can read another's exported interfaces, query string included, so the admin rune is handed out only by the **Show CLNrest Connection** action. The interface's scheme is overridden to `clnrest+https` or `clnrest+http` so that a wallet reading the scheme knows which transport to use — a bare `clnrest://` is assumed to be TLS, which would be wrong for the Tor address.
 
 ## Installation and First-Run Flow
 
 Install seeds the four models and switches CLNrest on — there is no wizard, and no credential is asked for. The service remains stopped until the user starts it; `lightningd` then creates `hsm_secret` on its first start.
 
-The one piece of setup the package performs is the web UI's credentials. The `commando-config` oneshot writes `main/ui/.commando-env` with the node's public key, a rune restricted to the methods cln-application's backend forwards (`uiRestrictions` in `startos/utils.ts`), and an invoice rune restricted to `invoice` and `listinvoices` (`invoiceRestrictions`), which the UI's Connect Wallet screen offers. It keeps each rune while the node's identity is unchanged and `checkrune` still accepts it; it blacklists a UI rune that would allow `blacklistrune` (one minted without method restrictions) and replaces any rune that fails. The UI's own connect URLs therefore carry the restricted rune, not full access. The UI cannot start until the oneshot has run.
+The setup the package performs is its runes, starting with the web UI's credentials. The `commando-config` oneshot writes `main/ui/.commando-env` with the node's public key, a rune restricted to the methods cln-application's backend forwards (`uiRestrictions` in `startos/utils.ts`), and an invoice rune restricted to `invoice` and `listinvoices` (`invoiceRestrictions`), which the UI's Connect Wallet screen offers. It keeps each rune while the node's identity is unchanged and `checkrune` still accepts it; it blacklists a UI rune that would allow `blacklistrune` (one minted without method restrictions) and replaces any rune that fails. The UI's own connect URLs therefore carry the restricted rune, not full access. The UI cannot start until the oneshot has run.
+
+For dependent services such as RTL, and for Show CLNrest Connection, the same oneshot writes `public/admin/.commando-env` with the admin rune, which may call every method except `plugin`, `setconfig`, `exposesecret`, `makesecret`, `recover`, `createrune`, `showrunes`, `blacklistrune`, `clnrest-register-path` and `reckless` (`adminDeniedMethods`); it blacklists and replaces an admin rune that allows any of them.
 
 The ordering that matters is Bitcoin's: the node starts, but `check-synced` reports Bitcoin's progress and then its own until both are caught up, which on a fresh Bitcoin node is the length of an initial block download.
 
@@ -177,10 +179,10 @@ Each tower takes an optional label, stored in `watchtowerLabels` against the tow
 
 ### Show CLNrest Connection
 
-Shows the URL of each enabled, non-local CLNrest address (LAN, Tor, domains) with `?rune=` and the unrestricted rune from `public/admin/.commando-env` appended, one masked, copyable, QR-scannable field per address. This is the connection string Zeus and similar wallets take.
+Shows the URL of each enabled, non-local CLNrest address (LAN, Tor, domains) with `?rune=` and the admin rune from `public/admin/.commando-env` appended, one masked, copyable, QR-scannable field per address. This is the connection string Zeus and similar wallets take.
 
 - **Visibility:** disabled with a reason while CLNrest is off in Plugins.
-- **Availability:** any status; until the node has started once and written the rune, it reports that CLNrest is not ready.
+- **Availability:** only while Core Lightning is running. Until `commando-config` has written a rune that `checkrune` accepts and that refuses every denied method, it reports that CLNrest is not ready: on every start before the node answers RPC, and on the first start after an update that replaces the admin rune.
 - **Repeat safety:** read-only. **Revoke All Runes** invalidates the rune it shows; the next start mints a new one, which this action then shows.
 
 ### Create Rune, Revoke All Runes
@@ -221,7 +223,7 @@ Keeps a continuous copy of the channel database on a shared volume, so that a re
 - **What it changes:** reads the node id from `getinfo` (or the stored one, if `lightningd` is down), creates `<node id>/` on the volume, and stores `dbReplica`. Off stores `null` and leaves the replica files where they are. Either way the node restarts; on the first start with a new replica, `lightningd` copies the whole database to it.
 - **Consequence:** while it is on, Core Lightning does not run without the replica. If the grant is revoked or made read-only, or the drive is unavailable, `main` starts no daemons and the `db-replica` health check says why; turning the replica off, or choosing another volume, starts the node again.
 - **Repeat safety:** safe. A replica left by an earlier session is overwritten from the main database when the node starts.
-- **Warning:** the replica is a plain copy of `lightningd.sqlite3`. It holds the full text of every rune the node has issued (the `runes` table), including the unrestricted admin rune, and the node's payment history, so anyone holding the drive can use those runes against the node over commando or CLNrest. It does not hold `hsm_secret`, so revoking the runes closes that path. The drive is a second copy of what the server's own data drive holds, but one that can be lost apart from the server, so the action's warning tells the user to keep it as secure as the server itself and, if it is lost, to choose Off, then run Revoke All Runes once the node is back up and reconnect affected apps with new runes. Revoke All Runes needs `lightningd`'s RPC, and with the replica drive missing `main` starts no `lightningd`; Off stores `null` without contacting `lightningd`, so it clears the block.
+- **Warning:** the replica is a plain copy of `lightningd.sqlite3`. It holds the full text of every rune the node has issued (the `runes` table), including the admin rune, and the node's payment history, so anyone holding the drive can use those runes against the node over commando or CLNrest. It does not hold `hsm_secret`, so revoking the runes closes that path. The drive is a second copy of what the server's own data drive holds, but one that can be lost apart from the server, so the action's warning tells the user to keep it as secure as the server itself and, if it is lost, to choose Off, then run Revoke All Runes once the node is back up and reconnect affected apps with new runes. Revoke All Runes needs `lightningd`'s RPC, and with the replica drive missing `main` starts no `lightningd`; Off stores `null` without contacting `lightningd`, so it clears the block.
 
 ### Restore Database from Replica — hidden
 
@@ -328,6 +330,10 @@ Restoring a Lightning node's channel database is dangerous — a stale copy clai
 3. Ten thousand wallet addresses are pre-generated. A restored database restarts the address counter at zero, and the node only recognises addresses within a fixed window past the highest known-used index — so without this, a rescan silently misses outputs beyond the first gap. The window this widens applies to every later rescan too.
 4. The [Rescan Blockchain](#tasks) task is raised, because until it runs the on-chain balance reads zero.
 
+A restore from a replica last written before 26.6.10:21 brings back the unrestricted admin rune of that time. `commando-config` learns the admin rune only from `public/admin/.commando-env`, which is not backed up, so it never blacklists that one, and nothing tells it apart from an unrestricted rune made with Create Rune; the instructions tell users to run Revoke All Runes.
+
+The rune blacklist lives in the channel database, so a restore without a replica clears it, and Core Lightning accepts any rune derived from the restored `hsm_secret`. Every revoked rune works again, the admin rune this package replaced included. Revoke All Runes blacklists ids up to the highest one `showrunes` lists. After the restore that list holds only runes used or minted since, and new runes reuse low ids, so any rune issued before the restore with a higher id stays valid.
+
 ## Limitations and Differences
 
 1. **A restore is a recovery, not a resumption**, unless Database Replica was on. Without a replica, channels are force-closed by design; plan to sweep the funds and reinstall.
@@ -393,7 +399,7 @@ actions:
   - watchtower
   - watchtower-info # hidden unless the server is enabled
   - watchtower-client-info # hidden unless clients are registered
-  - clnrest-connection # disabled unless CLNrest is enabled; shows the URLs with the unrestricted rune
+  - clnrest-connection # disabled unless CLNrest is enabled; shows the URLs with the admin rune
   - createrune # only-running; read-only, custom restrictions, or unrestricted
   - revoke-runes
   - display-seed # hidden with no wallet; disabled on a pre-BIP-39 wallet

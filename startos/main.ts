@@ -35,6 +35,8 @@ import { i18n } from './i18n'
 import { sdk } from './sdk'
 import {
   adminCommandoEnv,
+  adminDeniedMethods,
+  adminRestrictions,
   bitcoinDataDir,
   bitcoindRpcBridge,
   cliJson,
@@ -48,6 +50,7 @@ import {
   paymentsRestrictions,
   paymentsRuneFile,
   rootDir,
+  runeRefusalCodes,
   uiPort,
   uiRestrictions,
   wsPort,
@@ -194,18 +197,19 @@ export const main = sdk.setupMain(async ({ effects }) => {
     .const(effects)
 
   const cli = ['lightning-cli', `--lightning-dir=${rootDir}`]
-  const allows = async (rune: string, method: string) =>
-    !!cliJson<{ valid?: boolean }>(
-      (
-        await lightningSub.exec([
-          ...cli,
-          '-k',
-          'checkrune',
-          `rune=${rune}`,
-          `method=${method}`,
-        ])
-      ).stdout,
-    )?.valid
+  const allows = async (rune: string, method: string) => {
+    const res = await lightningSub.exec([
+      ...cli,
+      '-k',
+      'checkrune',
+      `rune=${rune}`,
+      `method=${method}`,
+    ])
+    const out = cliJson<{ valid?: boolean; code?: number }>(res.stdout)
+    if (out?.valid === true) return true
+    if (runeRefusalCodes.includes(out?.code ?? 0)) return false
+    throw new Error(`checkrune failed: ${errorMessage(res)}`)
+  }
   const createrune = async (restrictions?: string[][]) => {
     const res = await lightningSub.exec([
       ...cli,
@@ -356,13 +360,28 @@ export const main = sdk.setupMain(async ({ effects }) => {
           const admin = parse(
             await readFile(adminCommandoEnv, 'utf-8').catch(() => ''),
           )
+          let adminRune =
+            admin.LIGHTNING_PUBKEY === pubkey ? admin.LIGHTNING_RUNE : undefined
+          let underRestricted = false
+          for (const method of adminDeniedMethods) {
+            if (!adminRune || underRestricted) break
+            underRestricted = await allows(adminRune, method)
+          }
+          if (adminRune && underRestricted) {
+            console.log(
+              'Commando config: revoking an under-restricted admin rune',
+            )
+            await blacklist(adminRune)
+            adminRune = undefined
+          }
+          if (!adminRune || !(await allows(adminRune, 'getinfo'))) {
+            console.log('Commando config: generating the admin rune')
+            adminRune = await createrune(adminRestrictions)
+          }
           if (
             admin.LIGHTNING_PUBKEY !== pubkey ||
-            !admin.LIGHTNING_RUNE ||
-            !(await allows(admin.LIGHTNING_RUNE, 'createrune'))
+            adminRune !== admin.LIGHTNING_RUNE
           ) {
-            console.log('Commando config: generating the admin rune')
-            const adminRune = await createrune()
             await exportFile(adminCommandoEnv, (tmp) =>
               writeFile(
                 tmp,

@@ -20,7 +20,7 @@ export const bitcoinDataDir = '/mnt/bitcoin'
 /** Host path of the CLN Application UI's vars file: the node id, its rune and its invoice rune. */
 export const commandoEnv = '/media/startos/volumes/main/ui/.commando-env'
 
-/** Host path of the unrestricted rune and node id dependents mount as `public/admin`. */
+/** Host path of the admin rune and node id dependents mount as `public/admin`. */
 export const adminCommandoEnv =
   '/media/startos/volumes/public/admin/.commando-env'
 
@@ -68,6 +68,21 @@ export const uiRestrictions = [
 // What cln-application's Connect Wallet screen creates and recognizes as its invoice rune.
 export const invoiceRestrictions = [['method=invoice', 'method=listinvoices']]
 
+// Everything but running code, changing settings, exporting, deriving or replacing secrets, managing runes and remapping CLNrest paths.
+export const adminDeniedMethods = [
+  'plugin',
+  'setconfig',
+  'exposesecret',
+  'makesecret',
+  'recover',
+  'createrune',
+  'showrunes',
+  'blacklistrune',
+  'clnrest-register-path',
+  'reckless',
+]
+export const adminRestrictions = adminDeniedMethods.map((m) => [`method/${m}`])
+
 /** Host path of the rune dependents mount as `public/payments`. */
 export const paymentsRuneFile = '/media/startos/volumes/public/payments/rune'
 
@@ -85,6 +100,9 @@ export const paymentsRestrictions = [
     'method=waitanyinvoice',
   ],
 ]
+
+// checkrune's answers for a rune it won't accept: malformed (invalid params), not authorized, not permitted, blacklisted.
+export const runeRefusalCodes = [-32602, 1501, 1502, 1503]
 
 export function cliJson<T>(stdout: unknown): T | null {
   if (typeof stdout !== 'string') return null

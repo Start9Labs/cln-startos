@@ -242,8 +242,8 @@ const dict = {
   // actions/revokeRunes.ts
   'Revoke All Runes': 228,
   'Blacklists every rune this node has issued, so none of them can authenticate again. Use this if a rune may have been copied or exposed, or if an app with RPC access to this node may have created one without your knowledge.': 229,
-  'This revokes every rune, including ones you still rely on. Any integration that authenticates with a rune loses access until you issue it a new one with Create Rune.': 230,
-  'Every rune this node had issued is now revoked, and Core Lightning is restarting to issue the web UI a fresh one. Any other integration that used a rune needs a new one from the "Create Rune" action.': 231,
+  'This revokes every rune, including ones you still rely on. Services that depend on Core Lightning get new runes when it restarts. Once Core Lightning is running again, restart RTL, connect wallets set up with Show CLNrest Connection again, and give any other app a new rune from Create Rune.': 230,
+  'Every rune this node had issued is now revoked, and Core Lightning is restarting to issue fresh runes to the web UI and to services that depend on it. Once Core Lightning is running again, restart RTL, connect wallets set up with Show CLNrest Connection again, and give any other app a new rune from the "Create Rune" action.': 231,
   'This node has not issued any runes, so there was nothing to revoke.': 232,
   'Failed to Revoke Runes': 233,
   'Clearnet VPN': 234,
@@ -372,13 +372,13 @@ const dict = {
 
   // actions/clnrestConnection.ts
   'Show CLNrest Connection': 358,
-  "Show the CLNrest address with this node's unrestricted rune, for connecting a wallet such as Zeus.": 359,
-  'This connection has full control of your node, funds included. Give it only to a wallet you trust.': 360,
+  "Show the CLNrest address with this node's admin rune, for connecting a wallet such as Zeus.": 359,
+  "This connection can spend your node's funds. Give it only to a wallet you trust.": 360,
   'Enable CLNrest in Plugins first.': 361,
   'CLNrest Not Ready': 362,
   'Start Core Lightning and wait for it to finish starting, then run this action again.': 363,
   'CLNrest Connection': 364,
-  "Scan or paste one of these into your wallet. Each carries this node's unrestricted rune: anyone holding it can spend your funds. Use the clnrest+http address for Tor and a clnrest+https address on your LAN or a domain.": 365,
+  "Scan or paste one of these into your wallet. Each carries this node's admin rune: anyone holding it can spend your funds. Use the clnrest+http address for Tor and a clnrest+https address on your LAN or a domain.": 365,
 
   // actions/decodeInvoice.ts
   'Decode it with Decode Invoice, or another tool you trust, and check that the amount and destination are what you expect. Lightning payments cannot be reversed.': 366,

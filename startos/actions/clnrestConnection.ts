@@ -4,7 +4,15 @@ import { clnConfig } from '../fileModels/config'
 import { i18n } from '../i18n'
 import { clnrestHostId, clnrestInterfaceId } from '../interfaces'
 import { sdk } from '../sdk'
-import { adminCommandoEnv, clnrestPort } from '../utils'
+import {
+  adminCommandoEnv,
+  adminDeniedMethods,
+  cliJson,
+  clnrestPort,
+  mainMounts,
+  rootDir,
+  runeRefusalCodes,
+} from '../utils'
 
 export const clnrestConnection = sdk.Action.withoutInput(
   // id
@@ -14,12 +22,12 @@ export const clnrestConnection = sdk.Action.withoutInput(
   async ({ effects }) => ({
     name: i18n('Show CLNrest Connection'),
     description: i18n(
-      "Show the CLNrest address with this node's unrestricted rune, for connecting a wallet such as Zeus.",
+      "Show the CLNrest address with this node's admin rune, for connecting a wallet such as Zeus.",
     ),
     warning: i18n(
-      'This connection has full control of your node, funds included. Give it only to a wallet you trust.',
+      "This connection can spend your node's funds. Give it only to a wallet you trust.",
     ),
-    allowedStatuses: 'any',
+    allowedStatuses: 'only-running',
     group: null,
     visibility: (await clnConfig.read((c) => c.clnrest).const(effects))
       ? 'enabled'
@@ -44,7 +52,43 @@ export const clnrestConnection = sdk.Action.withoutInput(
       })
       .once()
 
-    if (!rune || !addresses.length)
+    const issued =
+      !!rune &&
+      (await sdk.SubContainer.withTemp(
+        effects,
+        { imageId: 'lightning' },
+        mainMounts,
+        'checkrune',
+        async (subc) => {
+          const allows = async (method: string) => {
+            const res = cliJson<{ valid?: boolean; code?: number }>(
+              (
+                await subc.exec(
+                  [
+                    'lightning-cli',
+                    '-k',
+                    'checkrune',
+                    `rune=${rune}`,
+                    `method=${method}`,
+                  ],
+                  { cwd: rootDir },
+                )
+              ).stdout,
+            )
+            return res?.valid === true
+              ? true
+              : runeRefusalCodes.includes(res?.code ?? 0)
+                ? false
+                : null
+          }
+          if ((await allows('getinfo')) !== true) return false
+          for (const method of adminDeniedMethods)
+            if ((await allows(method)) !== false) return false
+          return true
+        },
+      ))
+
+    if (!issued || !addresses.length)
       return {
         version: '1',
         title: i18n('CLNrest Not Ready'),
@@ -58,7 +102,7 @@ export const clnrestConnection = sdk.Action.withoutInput(
       version: '1',
       title: i18n('CLNrest Connection'),
       message: i18n(
-        "Scan or paste one of these into your wallet. Each carries this node's unrestricted rune: anyone holding it can spend your funds. Use the clnrest+http address for Tor and a clnrest+https address on your LAN or a domain.",
+        "Scan or paste one of these into your wallet. Each carries this node's admin rune: anyone holding it can spend your funds. Use the clnrest+http address for Tor and a clnrest+https address on your LAN or a domain.",
       ),
       result: {
         type: 'group',
