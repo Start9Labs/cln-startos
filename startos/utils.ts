@@ -71,6 +71,9 @@ export const invoiceRestrictions = [['method=invoice', 'method=listinvoices']]
 /** Host path of the rune dependents mount as `public/payments`. */
 export const paymentsRuneFile = '/media/startos/volumes/public/payments/rune'
 
+/** Host path of the rune dependents mount as `public/readonly`. */
+export const readonlyRuneFile = '/media/startos/volumes/public/readonly/rune'
+
 /** cln-grpc's mTLS files in the lightning dir, copied to `public/grpc` for dependents. */
 export const grpcCertFiles = ['ca.pem', 'client.pem', 'client-key.pem']
 

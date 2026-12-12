@@ -47,6 +47,7 @@ import {
   mainMounts,
   paymentsRestrictions,
   paymentsRuneFile,
+  readonlyRuneFile,
   rootDir,
   uiPort,
   uiRestrictions,
@@ -206,11 +207,18 @@ export const main = sdk.setupMain(async ({ effects }) => {
         ])
       ).stdout,
     )?.valid
-  const createrune = async (restrictions?: string[][]) => {
+  const createrune = async (restrictions?: string[][] | 'readonly') => {
     const res = await lightningSub.exec([
       ...cli,
       'createrune',
-      ...(restrictions ? ['null', JSON.stringify(restrictions)] : []),
+      ...(restrictions
+        ? [
+            'null',
+            restrictions === 'readonly'
+              ? restrictions
+              : JSON.stringify(restrictions),
+          ]
+        : []),
     ])
     if (res.exitCode !== 0) {
       throw new Error(`createrune failed: ${errorMessage(res)}`)
@@ -401,12 +409,20 @@ export const main = sdk.setupMain(async ({ effects }) => {
             )
           }
 
-          const existing = (
-            await readFile(paymentsRuneFile, 'utf-8').catch(() => '')
-          ).trim()
-          if (existing && (await allows(existing, 'listfunds'))) return null
-          const rune = await createrune(paymentsRestrictions)
-          await exportFile(paymentsRuneFile, (tmp) => writeFile(tmp, rune))
+          const exportRune = async (
+            file: string,
+            method: string,
+            restrictions: string[][] | 'readonly',
+          ) => {
+            const existing = (
+              await readFile(file, 'utf-8').catch(() => '')
+            ).trim()
+            if (existing && (await allows(existing, method))) return
+            const rune = await createrune(restrictions)
+            await exportFile(file, (tmp) => writeFile(tmp, rune))
+          }
+          await exportRune(paymentsRuneFile, 'listfunds', paymentsRestrictions)
+          await exportRune(readonlyRuneFile, 'getinfo', 'readonly')
           return null
         },
       },
