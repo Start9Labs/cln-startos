@@ -90,7 +90,7 @@ For each independent upstream source below: a link to its canonical repo, one co
 
 ## Applying the bump
 
-For lightningd and every plugin, read the release's new RPC methods against `adminDeniedMethods` in `startos/utils.ts`. The admin rune allows every method not listed there, so add any that runs code, changes node configuration, exposes or derives secrets, manages runes, or lets a caller choose the method that runs. Adding one replaces every install's admin rune on its first start, so the release notes must tell users to restart RTL and reconnect wallets set up with Show CLNrest Connection.
+For lightningd and every plugin, read the release's new RPC methods against `adminDeniedMethods` in `startos/utils.ts`. The admin rune allows every method not listed there, so add any that runs code, changes node configuration, exposes or derives secrets, manages runes, or lets a caller choose the method that runs. Changing the set replaces every install's admin rune on its first start. The release notes must tell users to restart RTL and reconnect wallets set up with Show CLNrest Connection.
 
 ### lightningd
 

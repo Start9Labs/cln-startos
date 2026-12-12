@@ -6,12 +6,9 @@ import { clnrestHostId, clnrestInterfaceId } from '../interfaces'
 import { sdk } from '../sdk'
 import {
   adminCommandoEnv,
-  adminDeniedMethods,
-  cliJson,
   clnrestPort,
+  inspectAdminRune,
   mainMounts,
-  rootDir,
-  runeRefusalCodes,
 } from '../utils'
 
 export const clnrestConnection = sdk.Action.withoutInput(
@@ -52,43 +49,18 @@ export const clnrestConnection = sdk.Action.withoutInput(
       })
       .once()
 
-    const issued =
-      !!rune &&
-      (await sdk.SubContainer.withTemp(
-        effects,
-        { imageId: 'lightning' },
-        mainMounts,
-        'checkrune',
-        async (subc) => {
-          const allows = async (method: string) => {
-            const res = cliJson<{ valid?: boolean; code?: number }>(
-              (
-                await subc.exec(
-                  [
-                    'lightning-cli',
-                    '-k',
-                    'checkrune',
-                    `rune=${rune}`,
-                    `method=${method}`,
-                  ],
-                  { cwd: rootDir },
-                )
-              ).stdout,
-            )
-            return res?.valid === true
-              ? true
-              : runeRefusalCodes.includes(res?.code ?? 0)
-                ? false
-                : null
-          }
-          if ((await allows('getinfo')) !== true) return false
-          for (const method of adminDeniedMethods)
-            if ((await allows(method)) !== false) return false
-          return true
-        },
-      ))
+    const adminStatus =
+      rune && addresses.length
+        ? await sdk.SubContainer.withTemp(
+            effects,
+            { imageId: 'lightning' },
+            mainMounts,
+            'inspect-admin-rune',
+            (subc) => inspectAdminRune(subc, rune),
+          ).catch(() => null)
+        : null
 
-    if (!issued || !addresses.length)
+    if (!rune || !adminStatus?.current)
       return {
         version: '1',
         title: i18n('CLNrest Not Ready'),

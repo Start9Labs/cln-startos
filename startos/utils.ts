@@ -15,6 +15,7 @@ export const watchtowerPort = 9814
 export const grpcPort = 2106
 
 export const rootDir = '/root/.lightning'
+export const lightningCli = ['lightning-cli', `--lightning-dir=${rootDir}`]
 export const bitcoinDataDir = '/mnt/bitcoin'
 
 /** Host path of the CLN Application UI's vars file: the node id, its rune and its invoice rune. */
@@ -68,7 +69,7 @@ export const uiRestrictions = [
 // What cln-application's Connect Wallet screen creates and recognizes as its invoice rune.
 export const invoiceRestrictions = [['method=invoice', 'method=listinvoices']]
 
-// Everything but running code, changing settings, exporting, deriving or replacing secrets, managing runes and remapping CLNrest paths.
+/** RPC methods never authorized by the package-issued admin rune. */
 export const adminDeniedMethods = [
   'plugin',
   'setconfig',
@@ -81,7 +82,8 @@ export const adminDeniedMethods = [
   'clnrest-register-path',
   'reckless',
 ]
-export const adminRestrictions = adminDeniedMethods.map((m) => [`method/${m}`])
+const adminConditions = adminDeniedMethods.map((method) => `method/${method}`)
+export const adminRestrictions = adminConditions.map((condition) => [condition])
 
 /** Host path of the rune dependents mount as `public/payments`. */
 export const paymentsRuneFile = '/media/startos/volumes/public/payments/rune'
@@ -101,8 +103,79 @@ export const paymentsRestrictions = [
   ],
 ]
 
-// checkrune's answers for a rune it won't accept: malformed (invalid params), not authorized, not permitted, blacklisted.
-export const runeRefusalCodes = [-32602, 1501, 1502, 1503]
+const invalidParamsCode = -32602
+export const runeRefusalCodes = [invalidParamsCode, 1501, 1502, 1503]
+
+type RuneSubcontainer = Pick<ReturnType<typeof sdk.SubContainer.of>, 'exec'>
+type RuneInfo = {
+  unique_id: string
+  our_rune?: false
+  blacklisted?: true
+  restrictions: {
+    alternatives: { fieldname: string; condition: string; value: string }[]
+  }[]
+}
+
+/** Null for a malformed, foreign, or revoked rune. Does not record use. */
+export async function readActiveRune(
+  subc: RuneSubcontainer,
+  rune: string,
+): Promise<RuneInfo | null> {
+  const res = await subc.exec([
+    ...lightningCli,
+    '-J',
+    '-k',
+    'showrunes',
+    `rune=${rune}`,
+  ])
+  const reply = cliJson<{ code?: number; runes?: RuneInfo[] }>(res.stdout)
+  if (res.exitCode === 1 && reply?.code === invalidParamsCode) return null
+  if (res.exitCode !== 0) {
+    throw new Error(`showrunes failed (exit code ${res.exitCode})`)
+  }
+  const info = reply?.runes?.[0]
+  if (
+    !info ||
+    typeof info.unique_id !== 'string' ||
+    !Array.isArray(info.restrictions)
+  ) {
+    throw new Error('showrunes returned no rune details')
+  }
+  return info.our_rune === false || info.blacklisted === true ? null : info
+}
+
+/** Only a live rune with the exact package policy is current. */
+export async function inspectAdminRune(subc: RuneSubcontainer, rune: string) {
+  const info = await readActiveRune(subc, rune)
+  if (!info) return null
+
+  const conditions = new Set(
+    info.restrictions.map(({ alternatives }) => {
+      if (alternatives.length !== 1) return null
+      const [{ fieldname, condition, value }] = alternatives
+      return `${fieldname}${condition}${value}`
+    }),
+  )
+  return {
+    id: info.unique_id,
+    current:
+      info.restrictions.length === adminConditions.length &&
+      adminConditions.every((condition) => conditions.has(condition)),
+  }
+}
+
+export const blacklistRuneRange = (
+  subc: RuneSubcontainer,
+  start: string,
+  end: string,
+) =>
+  subc.exec([
+    ...lightningCli,
+    '-k',
+    'blacklistrune',
+    `start=${start}`,
+    `end=${end}`,
+  ])
 
 export function cliJson<T>(stdout: unknown): T | null {
   if (typeof stdout !== 'string') return null

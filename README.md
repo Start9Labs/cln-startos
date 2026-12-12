@@ -68,7 +68,7 @@ Two volumes.
 | `admin`    | `.commando-env` — the admin rune and the node id         | `commando-config`                                                                         |
 | `payments` | `rune` — invoicing and paying only, for use over CLNRest | `export-credentials`                                                                      |
 
-The payments rune is restricted to `listfunds`, `invoice`, `pay`, `listinvoices`, `listpays` and `waitanyinvoice` (`paymentsRestrictions` in `startos/utils.ts`). On each start `commando-config` and `export-credentials` keep each existing rune if `checkrune` still accepts it and mint a new one otherwise, so after **Revoke All Runes** dependents get a fresh rune at the next start. A dependent that reads its rune only when it starts, such as Ride The Lightning, needs a restart to pick up the new one. Every copy is written to a temporary file and renamed into place, so a dependent never reads a partial file.
+The payments rune is restricted to `listfunds`, `invoice`, `pay`, `listinvoices`, `listpays` and `waitanyinvoice` (`paymentsRestrictions` in `startos/utils.ts`). On each start `export-credentials` keeps the payments rune if `checkrune` still accepts it and mints a new one otherwise. `commando-config` keeps an admin rune only if it is valid for this node and has the current policy. After **Revoke All Runes** dependents get fresh runes at the next start. A dependent that reads its rune only when it starts, such as Ride The Lightning, needs a restart to pick up the new one. Every copy is written to a temporary file and renamed into place, so a dependent never reads a partial file.
 
 Only Bitcoin's `public` volume is mounted, **read-only** at `/mnt/bitcoin`, which is how both `lightningd` and the watchtower read its RPC cookie without a password ever being stored; the rest of Bitcoin's data directory is not visible.
 
@@ -147,7 +147,7 @@ Install seeds the four models and switches CLNrest on — there is no wizard, an
 
 The setup the package performs is its runes, starting with the web UI's credentials. The `commando-config` oneshot writes `main/ui/.commando-env` with the node's public key, a rune restricted to the methods cln-application's backend forwards (`uiRestrictions` in `startos/utils.ts`), and an invoice rune restricted to `invoice` and `listinvoices` (`invoiceRestrictions`), which the UI's Connect Wallet screen offers. It keeps each rune while the node's identity is unchanged and `checkrune` still accepts it; it blacklists a UI rune that would allow `blacklistrune` (one minted without method restrictions) and replaces any rune that fails. The UI's own connect URLs therefore carry the restricted rune, not full access. The UI cannot start until the oneshot has run.
 
-For dependent services such as RTL, and for Show CLNrest Connection, the same oneshot writes `public/admin/.commando-env` with the admin rune, which may call every method except `plugin`, `setconfig`, `exposesecret`, `makesecret`, `recover`, `createrune`, `showrunes`, `blacklistrune`, `clnrest-register-path` and `reckless` (`adminDeniedMethods`); it blacklists and replaces an admin rune that allows any of them.
+For dependent services such as RTL, and for Show CLNrest Connection, the same oneshot writes `public/admin/.commando-env` with the admin rune. It can spend funds, but the methods in `adminDeniedMethods` (`startos/utils.ts`) are denied. The oneshot inspects this rune with `showrunes` and blacklists any still-valid export whose restrictions no longer match before replacing it.
 
 The ordering that matters is Bitcoin's: the node starts, but `check-synced` reports Bitcoin's progress and then its own until both are caught up, which on a fresh Bitcoin node is the length of an initial block download.
 
@@ -182,7 +182,7 @@ Each tower takes an optional label, stored in `watchtowerLabels` against the tow
 Shows the URL of each enabled, non-local CLNrest address (LAN, Tor, domains) with `?rune=` and the admin rune from `public/admin/.commando-env` appended, one masked, copyable, QR-scannable field per address. This is the connection string Zeus and similar wallets take.
 
 - **Visibility:** disabled with a reason while CLNrest is off in Plugins.
-- **Availability:** only while Core Lightning is running. Until `commando-config` has written a rune that `checkrune` accepts and that refuses every denied method, it reports that CLNrest is not ready: on every start before the node answers RPC, and on the first start after an update that replaces the admin rune.
+- **Availability:** only while Core Lightning is running. The action relies on the same `showrunes` inspection as `commando-config`: it reports that CLNrest is not ready if the node cannot confirm that the rune belongs to it, has not been revoked, and has exactly the package's current admin restrictions.
 - **Repeat safety:** read-only. **Revoke All Runes** invalidates the rune it shows; the next start mints a new one, which this action then shows.
 
 ### Create Rune, Revoke All Runes
@@ -195,7 +195,7 @@ Shows the URL of each enabled, non-local CLNrest address (LAN, Tor, domains) wit
 
 Available only while running; each run produces a new rune and does not affect existing ones.
 
-**Revoke All Runes** invalidates every rune this node has issued **including the web UI's and the `public/admin` and `public/payments` runes**, which are regenerated automatically when the action restarts the node. Run it when a credential may have been exposed. It is not selective — that is the point of it — so anything you have connected must be re-authorized afterwards.
+**Revoke All Runes** invalidates runes through the highest ID recorded in the node's database. That includes the web UI's and the `public/admin` and `public/payments` runes, which are regenerated automatically when the action restarts the node. Run it when a credential may have been exposed. Reconnect apps afterwards. Runes missing from a restored database may still work.
 
 If `createrune`, `showrunes` or `blacklistrune` fails, either action shows the error output in a copyable field.
 

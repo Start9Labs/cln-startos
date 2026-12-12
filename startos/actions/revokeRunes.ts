@@ -1,6 +1,11 @@
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
-import { errorMessage, mainMounts, rootDir } from '../utils'
+import {
+  blacklistRuneRange,
+  errorMessage,
+  lightningCli,
+  mainMounts,
+} from '../utils'
 
 export const revokeRunes = sdk.Action.withoutInput(
   // id
@@ -10,10 +15,10 @@ export const revokeRunes = sdk.Action.withoutInput(
   async ({ effects }) => ({
     name: i18n('Revoke All Runes'),
     description: i18n(
-      'Blacklists every rune this node has issued, so none of them can authenticate again. Use this if a rune may have been copied or exposed, or if an app with RPC access to this node may have created one without your knowledge.',
+      "Revokes every rune recorded in this node's database. Runes missing from a restored database may still work. Use this if a rune may have been copied or exposed, or if an app with RPC access to this node may have created one without your knowledge.",
     ),
     warning: i18n(
-      'This revokes every rune, including ones you still rely on. Services that depend on Core Lightning get new runes when it restarts. Once Core Lightning is running again, restart RTL, connect wallets set up with Show CLNrest Connection again, and give any other app a new rune from Create Rune.',
+      'This revokes the recorded runes, including ones you still rely on. Services that depend on Core Lightning get new runes when it restarts. Once Core Lightning is running again, restart RTL, connect wallets set up with Show CLNrest Connection again, and give any other app a new rune from Create Rune.',
     ),
     allowedStatuses: 'only-running',
     group: null,
@@ -28,9 +33,7 @@ export const revokeRunes = sdk.Action.withoutInput(
       mainMounts,
       'revoke-runes',
       async (subc) => {
-        const shown = await subc.exec(['lightning-cli', 'showrunes'], {
-          cwd: rootDir,
-        })
+        const shown = await subc.exec([...lightningCli, '-J', 'showrunes'])
         if (shown.exitCode !== 0) return { error: errorMessage(shown) } as const
 
         const { runes } = JSON.parse(shown.stdout as string) as {
@@ -38,13 +41,9 @@ export const revokeRunes = sdk.Action.withoutInput(
         }
         if (!runes.length) return { revoked: 0 } as const
 
-        // blacklistrune takes a unique_id range, so one call covers every rune
-        // the node has issued.
+        // A restored database may omit previously issued runes.
         const last = Math.max(...runes.map((r) => Number(r.unique_id)))
-        const blacklisted = await subc.exec(
-          ['lightning-cli', 'blacklistrune', '0', String(last)],
-          { cwd: rootDir },
-        )
+        const blacklisted = await blacklistRuneRange(subc, '0', String(last))
         return blacklisted.exitCode === 0
           ? ({ revoked: runes.length } as const)
           : ({ error: errorMessage(blacklisted) } as const)
@@ -74,11 +73,9 @@ export const revokeRunes = sdk.Action.withoutInput(
       title: i18n('Success'),
       message: outcome.revoked
         ? i18n(
-            'Every rune this node had issued is now revoked, and Core Lightning is restarting to issue fresh runes to the web UI and to services that depend on it. Once Core Lightning is running again, restart RTL, connect wallets set up with Show CLNrest Connection again, and give any other app a new rune from the "Create Rune" action.',
+            'All recorded runes are now revoked, and Core Lightning is restarting to issue fresh runes to the web UI and to services that depend on it. Once Core Lightning is running again, restart RTL, connect wallets set up with Show CLNrest Connection again, and give any other app a new rune from the "Create Rune" action.',
           )
-        : i18n(
-            'This node has not issued any runes, so there was nothing to revoke.',
-          ),
+        : i18n("This node's database contains no runes."),
       result: null,
     }
   },
