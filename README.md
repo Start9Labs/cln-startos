@@ -147,7 +147,7 @@ Install seeds the four models and switches CLNrest on — there is no wizard, an
 
 The setup the package performs is its runes, starting with the web UI's credentials. The `commando-config` oneshot writes `main/ui/.commando-env` with the node's public key, a rune restricted to the methods cln-application's backend forwards (`uiRestrictions` in `startos/utils.ts`), and an invoice rune restricted to `invoice` and `listinvoices` (`invoiceRestrictions`), which the UI's Connect Wallet screen offers. It keeps each rune while the node's identity is unchanged and `checkrune` still accepts it; it blacklists a UI rune that would allow `blacklistrune` (one minted without method restrictions) and replaces any rune that fails. The UI's own connect URLs therefore carry the restricted rune, not full access. The UI cannot start until the oneshot has run.
 
-For dependent services such as RTL, and for Show CLNrest Connection, the same oneshot writes `public/admin/.commando-env` with the admin rune. It can spend funds, but the methods in `adminDeniedMethods` (`startos/utils.ts`) are denied. The oneshot inspects this rune with `showrunes` and blacklists any still-valid export whose restrictions no longer match before replacing it.
+For dependent services such as RTL, and for Show CLNrest Connection, the same oneshot writes `public/admin/.commando-env` with the admin rune. It can spend funds, but the methods in `adminDeniedMethods` (`startos/utils.ts`) are denied. On each start the oneshot checks the saved rune with `checkrune`, which also records it in a database that lacks it, such as one recovered without a replica, so a replacement never reuses its id. It keeps the rune if it is valid and its restrictions, which a rune carries in plain text, are exactly `adminRestrictions`; it blacklists a valid rune whose restrictions differ, and replaces either.
 
 The ordering that matters is Bitcoin's: the node starts, but `check-synced` reports Bitcoin's progress and then its own until both are caught up, which on a fresh Bitcoin node is the length of an initial block download.
 
@@ -182,7 +182,7 @@ Each tower takes an optional label, stored in `watchtowerLabels` against the tow
 Shows the URL of each enabled, non-local CLNrest address (LAN, Tor, domains) with `?rune=` and the admin rune from `public/admin/.commando-env` appended, one masked, copyable, QR-scannable field per address. This is the connection string Zeus and similar wallets take.
 
 - **Visibility:** disabled with a reason while CLNrest is off in Plugins.
-- **Availability:** only while Core Lightning is running. The action relies on the same `showrunes` inspection as `commando-config`: it reports that CLNrest is not ready if the node cannot confirm that the rune belongs to it, has not been revoked, and has exactly the package's current admin restrictions.
+- **Availability:** only while Core Lightning is running. The action reads the rune's restrictions from the rune itself, without calling Core Lightning, and reports that CLNrest is not ready unless they are exactly `adminRestrictions`, so it never shows the unrestricted rune an earlier version exported before `commando-config` replaces it.
 - **Repeat safety:** read-only. **Revoke All Runes** invalidates the rune it shows; the next start mints a new one, which this action then shows.
 
 ### Create Rune, Revoke All Runes

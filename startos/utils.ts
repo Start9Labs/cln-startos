@@ -85,6 +85,18 @@ export const adminDeniedMethods = [
 const adminConditions = adminDeniedMethods.map((method) => `method/${method}`)
 export const adminRestrictions = adminConditions.map((condition) => [condition])
 
+export const adminPolicy = adminConditions.join('&')
+
+/** A rune's unique id and its restrictions after the id, which it carries in plain text after a 32-byte hash. */
+export function decodeRune(rune: string) {
+  const [idRestriction, ...conditions] = Buffer.from(rune, 'base64')
+    .subarray(32)
+    .toString()
+    .split('&')
+  const id = /^=(\d+)$/.exec(idRestriction)?.[1]
+  return id === undefined ? null : { id, conditions: conditions.join('&') }
+}
+
 /** Host path of the rune dependents mount as `public/payments`. */
 export const paymentsRuneFile = '/media/startos/volumes/public/payments/rune'
 
@@ -107,62 +119,6 @@ const invalidParamsCode = -32602
 export const runeRefusalCodes = [invalidParamsCode, 1501, 1502, 1503]
 
 type RuneSubcontainer = Pick<ReturnType<typeof sdk.SubContainer.of>, 'exec'>
-type RuneInfo = {
-  unique_id: string
-  our_rune?: false
-  blacklisted?: true
-  restrictions: {
-    alternatives: { fieldname: string; condition: string; value: string }[]
-  }[]
-}
-
-/** Null for a malformed, foreign, or revoked rune. Does not record use. */
-export async function readActiveRune(
-  subc: RuneSubcontainer,
-  rune: string,
-): Promise<RuneInfo | null> {
-  const res = await subc.exec([
-    ...lightningCli,
-    '-J',
-    '-k',
-    'showrunes',
-    `rune=${rune}`,
-  ])
-  const reply = cliJson<{ code?: number; runes?: RuneInfo[] }>(res.stdout)
-  if (res.exitCode === 1 && reply?.code === invalidParamsCode) return null
-  if (res.exitCode !== 0) {
-    throw new Error(`showrunes failed (exit code ${res.exitCode})`)
-  }
-  const info = reply?.runes?.[0]
-  if (
-    !info ||
-    typeof info.unique_id !== 'string' ||
-    !Array.isArray(info.restrictions)
-  ) {
-    throw new Error('showrunes returned no rune details')
-  }
-  return info.our_rune === false || info.blacklisted === true ? null : info
-}
-
-/** Only a live rune with the exact package policy is current. */
-export async function inspectAdminRune(subc: RuneSubcontainer, rune: string) {
-  const info = await readActiveRune(subc, rune)
-  if (!info) return null
-
-  const conditions = new Set(
-    info.restrictions.map(({ alternatives }) => {
-      if (alternatives.length !== 1) return null
-      const [{ fieldname, condition, value }] = alternatives
-      return `${fieldname}${condition}${value}`
-    }),
-  )
-  return {
-    id: info.unique_id,
-    current:
-      info.restrictions.length === adminConditions.length &&
-      adminConditions.every((condition) => conditions.has(condition)),
-  }
-}
 
 export const blacklistRuneRange = (
   subc: RuneSubcontainer,

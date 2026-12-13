@@ -34,6 +34,7 @@ import { i18n } from './i18n'
 import { sdk } from './sdk'
 import {
   adminCommandoEnv,
+  adminPolicy,
   adminRestrictions,
   bitcoinDataDir,
   bitcoindRpcBridge,
@@ -41,16 +42,15 @@ import {
   cliJson,
   clnrestPort,
   commandoEnv,
+  decodeRune,
   errorMessage,
   grpcCertFiles,
   grpcPort,
-  inspectAdminRune,
   invoiceRestrictions,
   lightningCli,
   mainMounts,
   paymentsRestrictions,
   paymentsRuneFile,
-  readActiveRune,
   rootDir,
   runeRefusalCodes,
   uiPort,
@@ -223,7 +223,9 @@ export const main = sdk.setupMain(async ({ effects }) => {
     }
     return JSON.parse(res.stdout as string).rune as string
   }
-  const blacklist = async (id: string) => {
+  const blacklist = async (rune: string) => {
+    const id = decodeRune(rune)?.id
+    if (id === undefined) throw new Error('blacklistrune: not a rune')
     const res = await blacklistRuneRange(lightningSub, id, id)
     if (res.exitCode !== 0) {
       throw new Error(`blacklistrune failed: ${errorMessage(res)}`)
@@ -322,8 +324,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
 
           if (uiRune && (await allows(uiRune, 'blacklistrune'))) {
             console.log('Commando config: revoking an unrestricted UI rune')
-            const active = await readActiveRune(lightningSub, uiRune)
-            if (active) await blacklist(active.unique_id)
+            await blacklist(uiRune)
             uiRune = undefined
           }
           if (!uiRune || !(await allows(uiRune, 'getinfo'))) {
@@ -355,18 +356,20 @@ export const main = sdk.setupMain(async ({ effects }) => {
           const admin = parse(
             await readFile(adminCommandoEnv, 'utf-8').catch(() => ''),
           )
-          const savedRune =
+          let adminRune =
             admin.LIGHTNING_PUBKEY === pubkey ? admin.LIGHTNING_RUNE : undefined
-          const adminStatus = savedRune
-            ? await inspectAdminRune(lightningSub, savedRune)
-            : null
-          if (adminStatus && !adminStatus.current) {
-            console.log('Commando config: revoking an obsolete admin rune')
-            await blacklist(adminStatus.id)
+          // checkrune records a rune a restored database lacks, so its replacement gets a higher id.
+          if (adminRune && !(await allows(adminRune, 'getinfo'))) {
+            adminRune = undefined
           }
-          if (!adminStatus?.current) {
+          if (adminRune && decodeRune(adminRune)?.conditions !== adminPolicy) {
+            console.log('Commando config: revoking an outdated admin rune')
+            await blacklist(adminRune)
+            adminRune = undefined
+          }
+          if (!adminRune) {
             console.log('Commando config: generating the admin rune')
-            const adminRune = await createrune(adminRestrictions)
+            adminRune = await createrune(adminRestrictions)
             await exportFile(adminCommandoEnv, (tmp) =>
               writeFile(
                 tmp,

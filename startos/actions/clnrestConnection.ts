@@ -6,9 +6,9 @@ import { clnrestHostId, clnrestInterfaceId } from '../interfaces'
 import { sdk } from '../sdk'
 import {
   adminCommandoEnv,
+  adminPolicy,
   clnrestPort,
-  inspectAdminRune,
-  mainMounts,
+  decodeRune,
 } from '../utils'
 
 export const clnrestConnection = sdk.Action.withoutInput(
@@ -49,18 +49,11 @@ export const clnrestConnection = sdk.Action.withoutInput(
       })
       .once()
 
-    const adminStatus =
-      rune && addresses.length
-        ? await sdk.SubContainer.withTemp(
-            effects,
-            { imageId: 'lightning' },
-            mainMounts,
-            'inspect-admin-rune',
-            (subc) => inspectAdminRune(subc, rune),
-          ).catch(() => null)
-        : null
-
-    if (!rune || !adminStatus?.current)
+    if (
+      !rune ||
+      decodeRune(rune)?.conditions !== adminPolicy ||
+      !addresses.length
+    )
       return {
         version: '1',
         title: i18n('CLNrest Not Ready'),
