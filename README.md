@@ -67,8 +67,9 @@ Two volumes.
 | `grpc`     | `ca.pem`, `client.pem`, `client-key.pem` — full control  | `export-credentials`, copied from the cln-grpc plugin's files in `bitcoin/` on each start |
 | `admin`    | `.commando-env` — the admin rune and the node id         | `commando-config`                                                                         |
 | `payments` | `rune` — invoicing and paying only, for use over CLNRest | `export-credentials`                                                                      |
+| `readonly` | `rune` — reading only, for use over CLNRest              | `export-credentials`                                                                      |
 
-The payments rune is restricted to `listfunds`, `invoice`, `pay`, `listinvoices`, `listpays` and `waitanyinvoice` (`paymentsRestrictions` in `startos/utils.ts`). On each start `export-credentials` keeps the payments rune if `checkrune` still accepts it and mints a new one otherwise. `commando-config` keeps an admin rune only if it is valid for this node and has the current policy. After **Revoke All Runes** dependents get fresh runes at the next start. A dependent that reads its rune only when it starts, such as Ride The Lightning, needs a restart to pick up the new one. Every copy is written to a temporary file and renamed into place, so a dependent never reads a partial file.
+The payments rune is restricted to `listfunds`, `invoice`, `pay`, `listinvoices`, `listpays` and `waitanyinvoice` (`paymentsRestrictions` in `startos/utils.ts`). The readonly rune is restricted to `getinfo`, `listfunds`, `listpeerchannels`, `listtransactions`, `listinvoices` and `listpays` (`readonlyRestrictions`): the node's identity, on-chain funds and transactions, channels, and invoice and payment history. On each start `export-credentials` keeps each of these runes if `checkrune` still accepts it and mints a new one otherwise. `commando-config` keeps an admin rune only if it is valid for this node and has the current policy. After **Revoke All Runes** dependents get fresh runes at the next start. A dependent that reads its rune only when it starts, such as Ride The Lightning, needs a restart to pick up the new one. Every copy is written to a temporary file and renamed into place, so a dependent never reads a partial file.
 
 Only Bitcoin's `public` volume is mounted, **read-only** at `/mnt/bitcoin`, which is how both `lightningd` and the watchtower read its RPC cookie without a password ever being stored; the rest of Bitcoin's data directory is not visible.
 
@@ -147,7 +148,7 @@ Install seeds the four models and switches CLNrest on — there is no wizard, an
 
 The setup the package performs is its runes, starting with the web UI's credentials. The `commando-config` oneshot writes `main/ui/.commando-env` with the node's public key, a rune restricted to the methods cln-application's backend forwards (`uiRestrictions` in `startos/utils.ts`), and an invoice rune restricted to `invoice` and `listinvoices` (`invoiceRestrictions`), which the UI's Connect Wallet screen offers. It keeps each rune while the node's identity is unchanged and `checkrune` still accepts it; it blacklists a UI rune that would allow `blacklistrune` (one minted without method restrictions) and replaces any rune that fails. The UI's own connect URLs therefore carry the restricted rune, not full access. The UI cannot start until the oneshot has run.
 
-For dependent services such as RTL, and for Show CLNrest Connection, the same oneshot writes `public/admin/.commando-env` with the admin rune. It can spend funds, but the methods in `adminDeniedMethods` (`startos/utils.ts`) are denied. On each start the oneshot checks the saved rune with `checkrune`, which also records it in a database that lacks it, such as one recovered without a replica, so a replacement never reuses its id. It keeps the rune if it is valid and its restrictions, which a rune carries in plain text, are exactly `adminRestrictions`; it blacklists a valid rune whose restrictions differ, and replaces either.
+For dependent services such as RTL, and for Show CLNrest Connection, the same oneshot writes `public/admin/.commando-env` with the admin rune. It can spend funds, but the methods in `adminDeniedMethods` (`startos/utils.ts`) are denied. `getlog` is among them, because CLNrest logs every call's parameters, other apps' runes included. On each start the oneshot checks the saved rune with `checkrune`, which also records it in a database that lacks it, such as one recovered without a replica, so a replacement never reuses its id. It keeps the rune if it is valid and its restrictions, which a rune carries in plain text, are exactly `adminRestrictions`; it blacklists a valid rune whose restrictions differ, and replaces either.
 
 The ordering that matters is Bitcoin's: the node starts, but `check-synced` reports Bitcoin's progress and then its own until both are caught up, which on a fresh Bitcoin node is the length of an initial block download.
 
@@ -183,19 +184,19 @@ Shows the URL of each enabled, non-local CLNrest address (LAN, Tor, domains) wit
 
 - **Visibility:** disabled with a reason while CLNrest is off in Plugins.
 - **Availability:** only while Core Lightning is running. The action reads the rune's restrictions from the rune itself, without calling Core Lightning, and reports that CLNrest is not ready unless they are exactly `adminRestrictions`, so it never shows the unrestricted rune an earlier version exported before `commando-config` replaces it.
-- **Repeat safety:** read-only. **Revoke All Runes** invalidates the rune it shows; the next start mints a new one, which this action then shows.
+- **Repeat safety:** read-only. **Revoke All Runes** revokes the rune it shows and deletes `public/admin/.commando-env` before restarting the node, so this action reports that CLNrest is not ready until `commando-config` writes the replacement.
 
 ### Create Rune, Revoke All Runes
 
 **Create Rune** mints an access credential for an external application, with the permissions chosen in its form:
 
-- **Read-only** — Core Lightning's built-in `readonly` set: any `list*` or `get*` command and `summary`, except `listdatastore`.
+- **Read-only** — Core Lightning's built-in `readonly` set less what would hand an app other apps' secrets: any `list*` or `get*` command and `summary`, except `listdatastore`, `getlog` (CLNrest logs each call's parameters), `listclnrest-notifications` (CLNrest's websocket, which carries each new invoice's preimage) and `listinvoicerequests` (invoice requests anyone can redeem).
 - **Custom restrictions** — a JSON array of restrictions as `createrune` takes them, the argument an app's own `lightning-cli createrune restrictions='…'` recipe carries. The action refuses anything but a non-empty array of non-empty arrays of strings: `[]` would mint an unrestricted rune, and Core Lightning stores a rune with an empty restriction that crashes `lightningd` whenever `showrunes`, which Revoke All Runes runs, reads it back. Core Lightning validates the restrictions themselves, and its error is what the action shows.
 - **Unrestricted** — full control of the node, funds included.
 
 Available only while running; each run produces a new rune and does not affect existing ones.
 
-**Revoke All Runes** invalidates runes through the highest ID recorded in the node's database. That includes the web UI's and the `public/admin` and `public/payments` runes, which are regenerated automatically when the action restarts the node. Run it when a credential may have been exposed. Reconnect apps afterwards. Runes missing from a restored database may still work.
+**Revoke All Runes** invalidates runes through the highest ID recorded in the node's database, **including the web UI's and the `public/admin`, `public/payments` and `public/readonly` runes**, which are regenerated automatically when the action restarts the node. Run it when a credential may have been exposed. It is not selective — that is the point of it — so every app given a rune by hand, from Create Rune, Show CLNrest Connection or the web UI's Connect Wallet screen, must be reconnected with a new one afterwards. Runes missing from a restored database may still work.
 
 If `createrune`, `showrunes` or `blacklistrune` fails, either action shows the error output in a copyable field.
 

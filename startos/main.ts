@@ -51,6 +51,8 @@ import {
   mainMounts,
   paymentsRestrictions,
   paymentsRuneFile,
+  readonlyRestrictions,
+  readonlyRuneFile,
   rootDir,
   runeRefusalCodes,
   uiPort,
@@ -408,12 +410,20 @@ export const main = sdk.setupMain(async ({ effects }) => {
             )
           }
 
-          const existing = (
-            await readFile(paymentsRuneFile, 'utf-8').catch(() => '')
-          ).trim()
-          if (existing && (await allows(existing, 'listfunds'))) return null
-          const rune = await createrune(paymentsRestrictions)
-          await exportFile(paymentsRuneFile, (tmp) => writeFile(tmp, rune))
+          const exportRune = async (
+            file: string,
+            method: string,
+            restrictions: string[][],
+          ) => {
+            const existing = (
+              await readFile(file, 'utf-8').catch(() => '')
+            ).trim()
+            if (existing && (await allows(existing, method))) return
+            const rune = await createrune(restrictions)
+            await exportFile(file, (tmp) => writeFile(tmp, rune))
+          }
+          await exportRune(paymentsRuneFile, 'listfunds', paymentsRestrictions)
+          await exportRune(readonlyRuneFile, 'getinfo', readonlyRestrictions)
           return null
         },
       },

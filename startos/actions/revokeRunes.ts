@@ -1,6 +1,8 @@
+import { rm } from 'node:fs/promises'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
 import {
+  adminCommandoEnv,
   blacklistRuneRange,
   errorMessage,
   lightningCli,
@@ -18,7 +20,7 @@ export const revokeRunes = sdk.Action.withoutInput(
       "Revokes every rune recorded in this node's database. Runes missing from a restored database may still work. Use this if a rune may have been copied or exposed, or if an app with RPC access to this node may have created one without your knowledge.",
     ),
     warning: i18n(
-      'This revokes the recorded runes, including ones you still rely on. Services that depend on Core Lightning get new runes when it restarts. Once Core Lightning is running again, restart RTL, connect wallets set up with Show CLNrest Connection again, and give any other app a new rune from Create Rune.',
+      'This revokes the recorded runes, including ones you still rely on. Services that depend on Core Lightning get new runes when it restarts. Once Core Lightning is running again, restart Ride The Lightning if it uses this node, connect wallets again from Show CLNrest Connection or the Connect Wallet screen in the web UI, whichever set them up, and give any other app a new rune from Create Rune.',
     ),
     allowedStatuses: 'only-running',
     group: null,
@@ -65,15 +67,19 @@ export const revokeRunes = sdk.Action.withoutInput(
         },
       }
 
-    // The commando-config oneshot replaces the UI's and dependents' runes on the way back up.
-    if (outcome.revoked) await sdk.restart(effects)
+    // The commando-config and export-credentials oneshots replace the UI's and dependents' runes on the way back up.
+    if (outcome.revoked) {
+      // Show CLNrest Connection then reports not ready until commando-config writes the replacement.
+      await rm(adminCommandoEnv, { force: true })
+      await sdk.restart(effects)
+    }
 
     return {
       version: '1',
       title: i18n('Success'),
       message: outcome.revoked
         ? i18n(
-            'All recorded runes are now revoked, and Core Lightning is restarting to issue fresh runes to the web UI and to services that depend on it. Once Core Lightning is running again, restart RTL, connect wallets set up with Show CLNrest Connection again, and give any other app a new rune from the "Create Rune" action.',
+            'All recorded runes are now revoked, and Core Lightning is restarting to issue fresh runes to the web UI and to services that depend on it. Once Core Lightning is running again, restart Ride The Lightning if it uses this node, connect wallets again from Show CLNrest Connection or the Connect Wallet screen in the web UI, whichever set them up, and give any other app a new rune from the "Create Rune" action.',
           )
         : i18n("This node's database contains no runes."),
       result: null,
