@@ -1,4 +1,8 @@
-import { replicaCapable, replicaDir, replicaMount } from '../channelDatabase'
+import {
+  ensureReplicaDirectory,
+  replicaCapable,
+  replicaMount,
+} from '../channelDatabase'
 import { storeJson } from '../fileModels/store.json'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
@@ -94,7 +98,7 @@ export const databaseReplica = sdk.Action.withInput(
             }),
           )
         }
-        await sub.execFail(['mkdir', '-p', replicaDir(id)])
+        await ensureReplicaDirectory(sub, id)
         return id
       },
     )

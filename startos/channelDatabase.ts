@@ -42,8 +42,16 @@ export const channelDbBackupExclusions = [
 export const replicaCapable = (volume: T.GrantedSharedVolume) =>
   !volume.readonly && volume.kind === 'disk'
 
-export const replicaDir = (nodeId: string) => `${replicaMountpoint}/${nodeId}`
+const replicaDir = (nodeId: string) => `${replicaMountpoint}/${nodeId}`
 const replicaDb = (nodeId: string) => `${replicaDir(nodeId)}/${dbName}`
+
+/** Ensures the node's directory exists on an already-mounted writable replica volume. */
+export async function ensureReplicaDirectory(
+  sub: Pick<ReturnType<typeof sdk.SubContainer.of>, 'execFail'>,
+  nodeId: string,
+) {
+  await sub.execFail(['mkdir', '-p', replicaDir(nodeId)])
+}
 
 export const replicaMount = (id: string) => ({
   id,
@@ -243,6 +251,7 @@ export async function prepareDatabaseReplica(
       ),
     )
   }
+  await ensureReplicaDirectory(sub, selection.nodeId)
   return {
     kind: 'ready' as const,
     volume: name,
