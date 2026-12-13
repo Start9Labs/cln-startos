@@ -34,21 +34,27 @@ import { i18n } from './i18n'
 import { sdk } from './sdk'
 import {
   adminCommandoEnv,
+  adminPolicy,
+  adminRestrictions,
   bitcoinDataDir,
   bitcoindRpcBridge,
+  blacklistRuneRange,
   cliJson,
   clnrestPort,
   commandoEnv,
+  decodeRune,
   errorMessage,
   grpcCertFiles,
   grpcPort,
   invoiceRestrictions,
+  lightningCli,
   mainMounts,
   paymentsRestrictions,
   paymentsRuneFile,
   readonlyRestrictions,
   readonlyRuneFile,
   rootDir,
+  runeRefusalCodes,
   uiPort,
   uiRestrictions,
   wsPort,
@@ -169,10 +175,9 @@ export const main = sdk.setupMain(async ({ effects }) => {
 
   const lightningGetinfo = async (signal: AbortSignal) => {
     for (let attempt = 1; ; attempt++) {
-      const res = await lightningSub.exec(
-        ['lightning-cli', `--lightning-dir=${rootDir}`, 'getinfo'],
-        { abort: signal },
-      )
+      const res = await lightningSub.exec([...lightningCli, 'getinfo'], {
+        abort: signal,
+      })
       if (
         (res.exitCode === 0 && res.stdout.length > 0) ||
         res.timedOutAfter !== null ||
@@ -194,24 +199,26 @@ export const main = sdk.setupMain(async ({ effects }) => {
     )
     .const(effects)
 
-  const cli = ['lightning-cli', `--lightning-dir=${rootDir}`]
-  const allows = async (rune: string, method: string) =>
-    !!cliJson<{ valid?: boolean }>(
-      (
-        await lightningSub.exec([
-          ...cli,
-          '-k',
-          'checkrune',
-          `rune=${rune}`,
-          `method=${method}`,
-        ])
-      ).stdout,
-    )?.valid
-  const createrune = async (restrictions?: string[][]) => {
+  const allows = async (rune: string, method: string) => {
     const res = await lightningSub.exec([
-      ...cli,
+      ...lightningCli,
+      '-k',
+      'checkrune',
+      `rune=${rune}`,
+      `method=${method}`,
+    ])
+    const out = cliJson<{ valid?: boolean; code?: number }>(res.stdout)
+    if (res.exitCode === 0 && out?.valid === true) return true
+    if (res.exitCode === 1 && runeRefusalCodes.includes(out?.code ?? 0))
+      return false
+    throw new Error(`checkrune failed: ${errorMessage(res)}`)
+  }
+  const createrune = async (restrictions: string[][]) => {
+    const res = await lightningSub.exec([
+      ...lightningCli,
       'createrune',
-      ...(restrictions ? ['null', JSON.stringify(restrictions)] : []),
+      'null',
+      JSON.stringify(restrictions),
     ])
     if (res.exitCode !== 0) {
       throw new Error(`createrune failed: ${errorMessage(res)}`)
@@ -219,24 +226,9 @@ export const main = sdk.setupMain(async ({ effects }) => {
     return JSON.parse(res.stdout as string).rune as string
   }
   const blacklist = async (rune: string) => {
-    const shown = await lightningSub.exec([
-      ...cli,
-      '-k',
-      'showrunes',
-      `rune=${rune}`,
-    ])
-    const id = cliJson<{ runes?: { unique_id: string }[] }>(shown.stdout)
-      ?.runes?.[0]?.unique_id
-    if (id === undefined) {
-      throw new Error(`showrunes failed: ${errorMessage(shown)}`)
-    }
-    const res = await lightningSub.exec([
-      ...cli,
-      '-k',
-      'blacklistrune',
-      `start=${id}`,
-      `end=${id}`,
-    ])
+    const id = decodeRune(rune)?.id
+    if (id === undefined) throw new Error('blacklistrune: not a rune')
+    const res = await blacklistRuneRange(lightningSub, id, id)
     if (res.exitCode !== 0) {
       throw new Error(`blacklistrune failed: ${errorMessage(res)}`)
     }
@@ -318,7 +310,10 @@ export const main = sdk.setupMain(async ({ effects }) => {
       subcontainer: lightningSub,
       exec: {
         fn: async () => {
-          const getinfoRes = await lightningSub.exec([...cli, 'getinfo'])
+          const getinfoRes = await lightningSub.exec([
+            ...lightningCli,
+            'getinfo',
+          ])
           if (getinfoRes.exitCode !== 0) {
             throw new Error(`getinfo failed: ${String(getinfoRes.stderr)}`)
           }
@@ -363,13 +358,20 @@ export const main = sdk.setupMain(async ({ effects }) => {
           const admin = parse(
             await readFile(adminCommandoEnv, 'utf-8').catch(() => ''),
           )
-          if (
-            admin.LIGHTNING_PUBKEY !== pubkey ||
-            !admin.LIGHTNING_RUNE ||
-            !(await allows(admin.LIGHTNING_RUNE, 'createrune'))
-          ) {
+          let adminRune =
+            admin.LIGHTNING_PUBKEY === pubkey ? admin.LIGHTNING_RUNE : undefined
+          // checkrune records a rune a restored database lacks, so its replacement gets a higher id.
+          if (adminRune && !(await allows(adminRune, 'getinfo'))) {
+            adminRune = undefined
+          }
+          if (adminRune && decodeRune(adminRune)?.conditions !== adminPolicy) {
+            console.log('Commando config: revoking an outdated admin rune')
+            await blacklist(adminRune)
+            adminRune = undefined
+          }
+          if (!adminRune) {
             console.log('Commando config: generating the admin rune')
-            const adminRune = await createrune()
+            adminRune = await createrune(adminRestrictions)
             await exportFile(adminCommandoEnv, (tmp) =>
               writeFile(
                 tmp,

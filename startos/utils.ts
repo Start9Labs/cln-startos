@@ -15,12 +15,13 @@ export const watchtowerPort = 9814
 export const grpcPort = 2106
 
 export const rootDir = '/root/.lightning'
+export const lightningCli = ['lightning-cli', `--lightning-dir=${rootDir}`]
 export const bitcoinDataDir = '/mnt/bitcoin'
 
 /** Host path of the CLN Application UI's vars file: the node id, its rune and its invoice rune. */
 export const commandoEnv = '/media/startos/volumes/main/ui/.commando-env'
 
-/** Host path of the unrestricted rune and node id dependents mount as `public/admin`. */
+/** Host path of the admin rune and node id dependents mount as `public/admin`. */
 export const adminCommandoEnv =
   '/media/startos/volumes/public/admin/.commando-env'
 
@@ -68,6 +69,35 @@ export const uiRestrictions = [
 // What cln-application's Connect Wallet screen creates and recognizes as its invoice rune.
 export const invoiceRestrictions = [['method=invoice', 'method=listinvoices']]
 
+/** RPC methods never authorized by the package-issued admin rune. */
+export const adminDeniedMethods = [
+  'plugin',
+  'setconfig',
+  'exposesecret',
+  'makesecret',
+  'recover',
+  'createrune',
+  'showrunes',
+  'blacklistrune',
+  'getlog',
+  'clnrest-register-path',
+  'reckless',
+]
+const adminConditions = adminDeniedMethods.map((method) => `method/${method}`)
+export const adminRestrictions = adminConditions.map((condition) => [condition])
+
+export const adminPolicy = adminConditions.join('&')
+
+/** Decodes a rune's ID and restrictions without authenticating it. */
+export function decodeRune(rune: string) {
+  const [idRestriction, ...conditions] = Buffer.from(rune, 'base64')
+    .subarray(32)
+    .toString()
+    .split('&')
+  const id = /^=(\d+)$/.exec(idRestriction)?.[1]
+  return id === undefined ? null : { id, conditions: conditions.join('&') }
+}
+
 /** Host path of the rune dependents mount as `public/payments`. */
 export const paymentsRuneFile = '/media/startos/volumes/public/payments/rune'
 
@@ -99,6 +129,41 @@ export const readonlyRestrictions = [
     'method=listpays',
   ],
 ]
+
+const invalidParamsCode = -32602
+export const runeRefusalCodes = [invalidParamsCode, 1501, 1502, 1503]
+
+type RuneSubcontainer = Pick<ReturnType<typeof sdk.SubContainer.of>, 'exec'>
+
+/** Confirms ownership and revocation status without recording use. */
+export async function isActiveRune(subc: RuneSubcontainer, rune: string) {
+  const res = await subc.exec([
+    ...lightningCli,
+    '-J',
+    '-k',
+    'showrunes',
+    `rune=${JSON.stringify(rune)}`,
+  ])
+  if (res.exitCode !== 0) return false
+
+  const info = cliJson<{
+    runes?: { rune: string; our_rune?: false; blacklisted?: true }[]
+  }>(res.stdout)?.runes?.[0]
+  return info?.rune === rune && !info.blacklisted && info.our_rune !== false
+}
+
+export const blacklistRuneRange = (
+  subc: RuneSubcontainer,
+  start: string,
+  end: string,
+) =>
+  subc.exec([
+    ...lightningCli,
+    '-k',
+    'blacklistrune',
+    `start=${start}`,
+    `end=${end}`,
+  ])
 
 export function cliJson<T>(stdout: unknown): T | null {
   if (typeof stdout !== 'string') return null

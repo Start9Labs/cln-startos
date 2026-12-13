@@ -90,6 +90,8 @@ For each independent upstream source below: a link to its canonical repo, one co
 
 ## Applying the bump
 
+For lightningd and every plugin, read the release's new RPC methods against `adminDeniedMethods` in `startos/utils.ts`. The admin rune allows every method not listed there, so add any that runs code, changes node configuration, exposes or derives secrets, manages runes, or lets a caller choose the method that runs. Changing the set replaces every install's admin rune on its first start. The release notes must tell users to restart RTL and reconnect wallets set up with Show CLNrest Connection.
+
 **Whatever you bump, check each new method that lightningd or a bundled plugin registers with a name starting `list` or `get`, and each such name a plugin checks runes against without registering it, as CLNrest does `listclnrest-notifications` for its websocket.** Create Rune's Read-only allows it with no change here, so it must not change anything or return a secret or another app's request, as `getlog`, that websocket and `listinvoicerequests` do. To shut one out, add a `method/<name>` restriction to `readOnlyPreset` in `startos/actions/generateRune.ts`, add it to the exclusions the action's Permissions description lists in every locale, and tell users in the release notes to run **Revoke All Runes**: Read-only runes issued earlier admit every `list*` and `get*` method they don't name.
 
 ### lightningd
