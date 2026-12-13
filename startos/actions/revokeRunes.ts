@@ -1,8 +1,6 @@
-import { rm } from 'node:fs/promises'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
 import {
-  adminCommandoEnv,
   blacklistRuneRange,
   errorMessage,
   lightningCli,
@@ -68,11 +66,7 @@ export const revokeRunes = sdk.Action.withoutInput(
       }
 
     // The commando-config and export-credentials oneshots replace the UI's and dependents' runes on the way back up.
-    if (outcome.revoked) {
-      // Show CLNrest Connection then reports not ready until commando-config writes the replacement.
-      await rm(adminCommandoEnv, { force: true })
-      await sdk.restart(effects)
-    }
+    if (outcome.revoked) await sdk.restart(effects)
 
     return {
       version: '1',

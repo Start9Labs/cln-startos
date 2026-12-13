@@ -183,8 +183,8 @@ Each tower takes an optional label, stored in `watchtowerLabels` against the tow
 Shows the URL of each enabled, non-local CLNrest address (LAN, Tor, domains) with `?rune=` and the admin rune from `public/admin/.commando-env` appended, one masked, copyable, QR-scannable field per address. This is the connection string Zeus and similar wallets take.
 
 - **Visibility:** disabled with a reason while CLNrest is off in Plugins.
-- **Availability:** only while Core Lightning is running. The action reads the rune's restrictions from the rune itself, without calling Core Lightning, and reports that CLNrest is not ready unless they are exactly `adminRestrictions`, so it never shows the unrestricted rune an earlier version exported before `commando-config` replaces it.
-- **Repeat safety:** read-only. **Revoke All Runes** revokes the rune it shows and deletes `public/admin/.commando-env` before restarting the node, so this action reports that CLNrest is not ready until `commando-config` writes the replacement.
+- **Availability:** only while Core Lightning is running. The action checks that the saved rune has exactly `adminRestrictions` and uses `showrunes` to confirm that it belongs to the current node and has not been revoked. If either check fails, it reports that CLNrest is not ready.
+- **Repeat safety:** read-only. `commando-config` replaces a revoked admin rune on the next start.
 
 ### Create Rune, Revoke All Runes
 
@@ -196,7 +196,7 @@ Shows the URL of each enabled, non-local CLNrest address (LAN, Tor, domains) wit
 
 Available only while running; each run produces a new rune and does not affect existing ones.
 
-**Revoke All Runes** invalidates runes through the highest ID recorded in the node's database, **including the web UI's and the `public/admin`, `public/payments` and `public/readonly` runes**, which are regenerated automatically when the action restarts the node. Run it when a credential may have been exposed. It is not selective — that is the point of it — so every app given a rune by hand, from Create Rune, Show CLNrest Connection or the web UI's Connect Wallet screen, must be reconnected with a new one afterwards. Runes missing from a restored database may still work.
+**Revoke All Runes** invalidates runes through the highest ID recorded in the node's database. The web UI's and the `public/admin`, `public/payments` and `public/readonly` runes are normally in that range and are regenerated automatically when the action restarts the node. Run it when a credential may have been exposed. It is not selective — that is the point of it — so every app given a rune by hand, from Create Rune, Show CLNrest Connection or the web UI's Connect Wallet screen, must be reconnected with a new one afterwards. Runes missing from a restored database may still work.
 
 If `createrune`, `showrunes` or `blacklistrune` fails, either action shows the error output in a copyable field.
 

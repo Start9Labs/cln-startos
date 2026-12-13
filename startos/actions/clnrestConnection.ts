@@ -9,6 +9,8 @@ import {
   adminPolicy,
   clnrestPort,
   decodeRune,
+  isActiveRune,
+  mainMounts,
 } from '../utils'
 
 export const clnrestConnection = sdk.Action.withoutInput(
@@ -49,11 +51,19 @@ export const clnrestConnection = sdk.Action.withoutInput(
       })
       .once()
 
-    if (
-      !rune ||
-      decodeRune(rune)?.conditions !== adminPolicy ||
-      !addresses.length
-    )
+    const current =
+      rune &&
+      addresses.length > 0 &&
+      decodeRune(rune)?.conditions === adminPolicy &&
+      (await sdk.SubContainer.withTemp(
+        effects,
+        { imageId: 'lightning' },
+        mainMounts,
+        'validate-admin-rune',
+        (subc) => isActiveRune(subc, rune),
+      ).catch(() => false))
+
+    if (!rune || !current)
       return {
         version: '1',
         title: i18n('CLNrest Not Ready'),
