@@ -73,7 +73,7 @@ The payments rune is restricted to `listfunds`, `invoice`, `pay`, `listinvoices`
 
 Only Bitcoin's `public` volume is mounted, **read-only** at `/mnt/bitcoin`, which is how both `lightningd` and the watchtower read its RPC cookie without a password ever being stored; the rest of Bitcoin's data directory is not visible.
 
-With **Database Replica** on, the chosen shared volume is mounted read/write at `/mnt/db-replica` in `lightning-sub`, and `lightningd` gets `--wallet=sqlite3:///root/.lightning/bitcoin/lightningd.sqlite3:/mnt/db-replica/<node id>/lightningd.sqlite3`: it writes every database change to both files synchronously, and stops if a write to the replica fails. The per-node folder keeps two nodes' replicas on one volume apart. The manifest declares `sharedVolumes` for this alone.
+With **Database Replica** on, the chosen shared volume is mounted read/write at `/mnt/db-replica` in `lightning-sub`, and `lightningd` gets `--wallet=sqlite3:///root/.lightning/bitcoin/lightningd.sqlite3:/mnt/db-replica/<node id>/lightningd.sqlite3`: it writes every database change to both files synchronously, and stops if a write to the replica fails. The per-node folder keeps two nodes' replicas on one volume apart; each start creates it if missing, so a wiped or replaced drive gets a new replica. The manifest declares `sharedVolumes` for this alone.
 
 The watchtower client's own database is deliberately relocated onto this volume. Upstream defaults it to the user's home directory, which is not persistent here, and the effect of leaving it there is silent: the client would re-key and forget every registered tower on each container rebuild.
 
