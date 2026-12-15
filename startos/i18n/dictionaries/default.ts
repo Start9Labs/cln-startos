@@ -356,7 +356,7 @@ const dict = {
   "Reading the watchtower server's status failed. Its error output is below.": 342,
   'Listing the watchtowers failed. Its error output is below.': 343,
   Permissions: 344,
-  "What an app holding the rune may do.\n- Read-only: Core Lightning's list and get commands and summary, except listdatastore, getlog, listclnrest-notifications and listinvoicerequests. Enough to view the node, not to spend from or change it.\n- Custom restrictions: only what the restrictions you enter allow.\n- Unrestricted: everything, including spending all of the node's funds.": 345,
+  "What an app holding the rune may do.\n- Read-only: Core Lightning's list and get commands and summary, except listdatastore, getlog and listinvoicerequests. Enough to view the node, not to spend from or change it.\n- Custom restrictions: only what the restrictions you enter allow.\n- Unrestricted: everything, including spending all of the node's funds.": 345,
   'Read-only': 346,
   'Custom restrictions': 347,
   Unrestricted: 348,

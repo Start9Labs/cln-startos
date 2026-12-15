@@ -190,7 +190,7 @@ Shows the URL of each enabled, non-local CLNrest address (LAN, Tor, domains) wit
 
 **Create Rune** mints an access credential for an external application, with the permissions chosen in its form:
 
-- **Read-only** — Core Lightning's built-in `readonly` set less what would hand an app other apps' secrets: any `list*` or `get*` command and `summary`, except `listdatastore`, `getlog` (CLNrest logs each call's parameters), `listclnrest-notifications` (CLNrest's websocket, which carries each new invoice's preimage) and `listinvoicerequests` (invoice requests anyone can redeem).
+- **Read-only** — Core Lightning's built-in `readonly` set less what would hand an app other apps' secrets: any `list*` or `get*` command and `summary`, except `listdatastore`, `getlog` (CLNrest logs each call's parameters) and `listinvoicerequests` (invoice requests anyone can redeem). CLNrest's websocket, which carries each new invoice's preimage, checks runes against `clnrest-notifications`, which the set does not match.
 - **Custom restrictions** — a JSON array of restrictions as `createrune` takes them, the argument an app's own `lightning-cli createrune restrictions='…'` recipe carries. The action refuses anything but a non-empty array of non-empty arrays of strings: `[]` would mint an unrestricted rune, and Core Lightning stores a rune with an empty restriction that crashes `lightningd` whenever `showrunes`, which Revoke All Runes runs, reads it back. Core Lightning validates the restrictions themselves, and its error is what the action shows.
 - **Unrestricted** — full control of the node, funds included.
 
@@ -331,7 +331,7 @@ Restoring a Lightning node's channel database is dangerous — a stale copy clai
 3. Ten thousand wallet addresses are pre-generated. A restored database restarts the address counter at zero, and the node only recognises addresses within a fixed window past the highest known-used index — so without this, a rescan silently misses outputs beyond the first gap. The window this widens applies to every later rescan too.
 4. The [Rescan Blockchain](#tasks) task is raised, because until it runs the on-chain balance reads zero.
 
-A restore from a replica last written before 26.6.10:22 brings back the unrestricted admin rune of that time. `commando-config` learns the admin rune only from `public/admin/.commando-env`, which is not backed up, so it never blacklists that one, and nothing tells it apart from an unrestricted rune made with Create Rune; the instructions tell users to run Revoke All Runes.
+Restoring a replica last written by a build that issued an unrestricted admin rune can bring that rune back. This includes 26.6.10:21 and earlier releases and early builds of 26.6.10:22. `commando-config` learns the admin rune only from `public/admin/.commando-env`, which is not backed up, so it never blacklists that one, and nothing tells it apart from an unrestricted rune made with Create Rune; the instructions tell users to run Revoke All Runes.
 
 The rune blacklist lives in the channel database, so a restore without a replica clears it, and Core Lightning accepts any rune derived from the restored `hsm_secret`. Every revoked rune works again, the admin rune this package replaced included. Revoke All Runes blacklists ids up to the highest one `showrunes` lists. After the restore that list holds only runes used or minted since, and new runes reuse low ids, so any rune issued before the restore with a higher id stays valid.
 
