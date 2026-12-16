@@ -1,4 +1,4 @@
-ARG CLN_VERSION=v26.06.11
+ARG CLN_VERSION=v26.12
 
 # Shared base with common dependencies
 FROM debian:bookworm-slim AS base
@@ -35,9 +35,9 @@ RUN autoreconf -i && \
 # sling - download prebuilt binary
 FROM base AS sling
 ARG TARGETARCH
-ARG SLING_VERSION=v4.3.3
-ARG SLING_SHA256_AMD64=66b67b60b7b2bc5d2d2f82a993ad995a7bb1e0dc818e61c2a449b19dd6401d08
-ARG SLING_SHA256_ARM64=1db8d7e9ca3e1779745d8b6ce3ee60b847e694f8dce1d8605bea3626ac6fef52
+ARG SLING_VERSION=v4.3.4
+ARG SLING_SHA256_AMD64=f889943d30d1aa559af15d589556a04895a9d0ed26304ac6a0696e8560666bfa
+ARG SLING_SHA256_ARM64=edb12c8464a657a34cccb3bcf4a785ef0b551826230f2b5aea6c339931cd9f1a
 RUN apt-get update -qq && apt-get install -qq -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
 RUN set -eu; \
     case "$TARGETARCH" in \
@@ -90,25 +90,24 @@ WORKDIR /tmp/xrebalance
 RUN cargo install --locked --path .
 
 # lightningd from the signed release tarballs. These hashes come from
-# SHA256SUMS-v26.06.11 and -arm64, GPG-verified against maintainer key
+# SHA256SUMS-v26.12, GPG-verified against maintainer key
 # 4E4A142F8BD3C38A56B362ED578CAC08472545C5.
 FROM base AS lightningd-tarball
 ARG TARGETARCH
 ARG CLN_VERSION
-ARG CLN_SHA256_AMD64=7fbf336a3480c05d6b340cff7ac8ec0b038e03490f84d39ca2a81b284178c956
-ARG CLN_SHA256_ARM64=6e9c0300eda6f9f8b1090f48c91ec8eb723ebf2d8da4e64a1ab739f6a79139d9
+ARG CLN_SHA256_AMD64=441a2b5fba5b5fd7e6e3e09ee55b697fa63108058a7f5e9ee206a2f1ae0f61d0
+ARG CLN_SHA256_ARM64=5ff315efad2821964199917ae166f7912cae7b863dd8d1782294f63ec6ee80a7
 RUN apt-get update -qq && \
     apt-get install -qq -y --no-install-recommends ca-certificates xz-utils && \
     rm -rf /var/lib/apt/lists/*
-# Ubuntu 22.04 build: its glibc 2.35 runs on bookworm's 2.36, so the runtime
-# stays the distro every other binary here is compiled against.
+# Statically linked, so it needs no runtime libraries from the final stage.
 RUN set -eu; \
     case "$TARGETARCH" in \
       amd64) SHA="$CLN_SHA256_AMD64" ;; \
       arm64) SHA="$CLN_SHA256_ARM64" ;; \
       *) echo "unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
     esac; \
-    TARBALL="clightning-${CLN_VERSION}-Ubuntu-22.04-${TARGETARCH}.tar.xz"; \
+    TARBALL="clightning-${CLN_VERSION}-static-${TARGETARCH}.tar.xz"; \
     curl -fsSLO "https://github.com/ElementsProject/lightning/releases/download/${CLN_VERSION}/${TARBALL}"; \
     echo "${SHA}  ${TARBALL}" | sha256sum -c -; \
     mkdir -p /dist/usr/local; \
@@ -118,7 +117,7 @@ RUN set -eu; \
 # published no tarball for. The hash is from the same signed SHA256SUMS.
 FROM rust-base AS lightningd-source
 ARG CLN_VERSION
-ARG CLN_SRC_SHA256=957cfcfba2a030474be07738e8c4d1d162095156bf176a6299f381fb731d77c1
+ARG CLN_SRC_SHA256=80e242cd263de80957c1f4f74c21075db15aa2ea3dc64042fa6cb682f02064ac
 RUN apt-get update -qq && \
     apt-get install -qq -y --no-install-recommends \
     libsodium-dev libsqlite3-dev zlib1g-dev python3-mako lowdown unzip && \
@@ -166,7 +165,8 @@ RUN set -eu; \
 # of the -dev packages below pull one in. Without it watchtower-client cannot
 # build an HTTPS client, so no tower ever registers (see README.md).
 #
-# `libpq5` and `libsodium23` are lightningd's own runtime deps.
+# `libpq5` and `libsodium23` are runtime deps of a `lightningd-source` build;
+# the release tarballs are static.
 FROM debian:bookworm-slim AS final
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \

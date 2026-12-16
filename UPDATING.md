@@ -96,7 +96,7 @@ For lightningd and every plugin, read the release's new RPC methods against `adm
 
 ### lightningd
 
-- Update `CLN_VERSION` and both `CLN_SHA256_*` args in the `lightningd-tarball` stage of `Dockerfile`, taking the hashes from the GPG-verified `SHA256SUMS` for the `Ubuntu-22.04` tarballs. That build's glibc runs on the bookworm final stage, which is what every other binary in the image is compiled against — check that still holds if you move to a different tarball.
+- Update `CLN_VERSION` and both `CLN_SHA256_*` args in the `lightningd-tarball` stage of `Dockerfile`, taking the hashes from the GPG-verified `SHA256SUMS` for the `static-amd64` and `static-arm64` tarballs. They are statically linked, so they need no runtime library from the bookworm final stage — check that still holds if upstream changes how it builds them.
 - **If the release has no arm64 tarball**, arm64 builds from source: set `CLN_SRC_SHA256` to the manifest's hash for `clightning-<tag>.zip`, leave `CLN_SHA256_ARM64` empty, and point `lightningd-dist-arm64` at `lightningd-source`. When arm64 tarballs are published again, fill in `CLN_SHA256_ARM64` and point it back at `lightningd-tarball`.
 
 ### bitcoin-cli
