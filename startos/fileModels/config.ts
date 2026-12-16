@@ -504,8 +504,10 @@ function formToFile(
 
 type FormData = T.DeepPartial<typeof fullConfigSpec._TYPE>
 
+const clnConfigPath = { base: sdk.volumes.main, subpath: '/config' }
+
 export const clnConfig = FileHelper.raw<FormData>(
-  { base: sdk.volumes.main, subpath: '/config' },
+  clnConfigPath,
   (formData) =>
     clnIniStringify(formToFile(formData) as Record<string, unknown>),
   (iniString) => {
@@ -527,16 +529,16 @@ const includesSetconfig = (raw: FormData['raw']) =>
 const isAutocleanLine = (line: string) =>
   autocleanKeys.some((k) => line.trim().startsWith(`${k}=`))
 
+function parseClnUnsignedInteger(value: string): number | null {
+  const digits = value.trim().replace(/^\+/, '')
+  if (!/^(?:[1-9][0-9]*|0[0-7]*|0x[0-9a-f]+)$/i.test(digits)) return null
+  return /^0[0-7]+$/.test(digits) ? Number.parseInt(digits, 8) : Number(digits)
+}
+
 function readAutocleanDays(value: unknown): number | null {
   const raw = Array.isArray(value) ? value.at(-1) : value
-  if (typeof raw !== 'string') return null
-  // CLN accepts decimal, octal and hexadecimal ages.
-  const digits = raw.replace(/^\+/, '')
-  if (!/^(?:[1-9][0-9]*|0[0-7]*|0x[0-9a-f]+)$/i.test(digits)) return null
-  const seconds = /^0[0-7]+$/.test(digits)
-    ? Number.parseInt(digits, 8)
-    : Number(digits)
-  return seconds / secondsPerDay
+  const seconds = typeof raw === 'string' ? parseClnUnsignedInteger(raw) : null
+  return seconds === null ? null : seconds / secondsPerDay
 }
 
 export async function readAutoclean(raw: FormData['raw']) {
@@ -587,4 +589,36 @@ export async function releaseSetconfigAutoclean(effects: T.Effects) {
     return changed ? next : null
   })
   return changed
+}
+
+const slingJobs = FileHelper.string({
+  base: sdk.volumes.main,
+  subpath: '/bitcoin/sling/jobs.json',
+})
+
+// The return hop counts toward BOLT 4's 20-hop limit.
+export async function capLegacySlingHopLimits(effects: T.Effects) {
+  const maxHops = 19
+  const previousMaxHops = maxHops + 1
+  const capConfig = (text: string | null) =>
+    text?.replace(
+      /^([\t ]*sling-maxhops=)([^\r\n]*)/gm,
+      (line, prefix, value) =>
+        parseClnUnsignedInteger(value) === previousMaxHops
+          ? `${prefix}${maxHops}`
+          : line,
+    ) ?? null
+
+  await FileHelper.string(clnConfigPath).update(effects, capConfig)
+  await clnSetconfig.update(effects, capConfig)
+  // Other job fields can contain full-precision u64 values.
+  await slingJobs.update(
+    effects,
+    (text) =>
+      text?.replace(
+        /("maxhops"\s*:\s*)(\d+)(?=\s*[,}])/g,
+        (field, prefix, value) =>
+          Number(value) === previousMaxHops ? `${prefix}${maxHops}` : field,
+      ) ?? null,
+  )
 }

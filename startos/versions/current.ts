@@ -1,34 +1,50 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
+import { capLegacySlingHopLimits } from '../fileModels/config'
 
 const upstreamRelease =
-  '[26.06.11](https://github.com/ElementsProject/lightning/releases/tag/v26.06.11)'
+  '[26.12](https://github.com/ElementsProject/lightning/releases/tag/v26.12)'
 
 export const current = VersionInfo.of({
-  version: '26.6.11:0',
+  version: '26.12:0',
   releaseNotes: {
-    en_US: `Updates Core Lightning to ${upstreamRelease}, a security release with fixes in runes and CLNrest, splicing, dual funding, BOLT12 offers, xpay, onchaind and the watchtower penalty transaction, and against several crashes a peer can cause.
+    en_US: `Updates Core Lightning to ${upstreamRelease}.
 
-- If your installed build still uses an unrestricted admin rune, Core Lightning replaces it at startup. Restart RTL and reconnect affected wallets through **Show CLNrest Connection**. If you already use the restricted admin rune, no reconnection is needed.
-- If a custom rune relies on \`listclnrest-notifications\` for CLNrest notifications, use **Create Rune** to issue a replacement with \`clnrest-notifications\` instead. Keep the other restrictions and reconnect the client with the new rune.`,
-    es_ES: `Actualiza Core Lightning a ${upstreamRelease}, una versión de seguridad con correcciones en las runas y CLNrest, el splicing, la financiación dual, las ofertas BOLT12, xpay, onchaind y la transacción de penalización del watchtower, y contra varios fallos que un par puede provocar en el nodo.
+- xpay limits how many parts a payment is split into and avoids nodes that keep failing, and route finding learns from the outcome of earlier payments.
+- Forwarding history shows why a forward failed for lack of liquidity or HTLC slots.
+- Fixes in splicing, dual funding, offers, onchaind and the watchtower penalty transaction, and against several crashes.
+- Updates Sling to 4.3.4, with fixes to rebalancing jobs and their statistics. Saved hop limits of 20 change to 19 to leave room for the return hop.
+- The channel database is upgraded. StartOS cannot downgrade this update.`,
+    es_ES: `Actualiza Core Lightning a ${upstreamRelease}.
 
-- Si tu instalación aún usa una runa de administración sin restricciones, Core Lightning la reemplaza al iniciarse. Reinicia RTL y vuelve a conectar las billeteras afectadas desde **Mostrar conexión CLNrest**. Si ya usas la runa de administración restringida, no es necesario volver a conectarlas.
-- Si una runa personalizada depende de \`listclnrest-notifications\` para recibir notificaciones de CLNrest, usa **Crear runa** para emitir otra con \`clnrest-notifications\` en su lugar. Conserva las demás restricciones y vuelve a conectar el cliente con la nueva runa.`,
-    de_DE: `Aktualisiert Core Lightning auf ${upstreamRelease}, eine Sicherheitsversion mit Korrekturen an Runes und CLNrest, Splicing, Dual Funding, BOLT12-Angeboten, xpay, onchaind und der Straftransaktion für Watchtower sowie gegen mehrere Abstürze, die ein Peer auslösen kann.
+- xpay limita en cuántas partes se divide un pago y evita los nodos que fallan repetidamente, y la búsqueda de rutas aprende del resultado de pagos anteriores.
+- El historial de reenvíos muestra por qué un reenvío falló por falta de liquidez o de espacios para HTLC.
+- Correcciones en el splicing, la financiación dual, las ofertas, onchaind y la transacción de penalización del watchtower, y contra varios fallos.
+- Actualiza Sling a 4.3.4, con correcciones en los trabajos de reequilibrio y sus estadísticas. Los límites guardados de 20 saltos pasan a 19 para dejar espacio para el salto de vuelta.
+- Se actualiza la base de datos de canales. StartOS no puede volver a una versión anterior tras esta actualización.`,
+    de_DE: `Aktualisiert Core Lightning auf ${upstreamRelease}.
 
-- Wenn deine Installation noch eine uneingeschränkte Admin-Rune verwendet, ersetzt Core Lightning sie beim Start. Starte RTL neu und verbinde betroffene Wallets über **CLNrest-Verbindung anzeigen** erneut. Wenn du bereits die eingeschränkte Admin-Rune verwendest, ist keine neue Verbindung nötig.
-- Wenn eine eigene Rune für CLNrest-Benachrichtigungen auf \`listclnrest-notifications\` angewiesen ist, erstelle mit **Rune erstellen** eine neue Rune, die stattdessen \`clnrest-notifications\` erlaubt. Behalte die übrigen Einschränkungen bei und verbinde den Client mit der neuen Rune.`,
-    pl_PL: `Aktualizuje Core Lightning do ${upstreamRelease}, wydania bezpieczeństwa z poprawkami w runach i CLNrest, splicingu, podwójnym finansowaniu, ofertach BOLT12, xpay, onchaind i transakcji karnej watchtowera oraz chroniącego przed kilkoma awariami, które może wywołać peer.
+- xpay begrenzt, in wie viele Teile eine Zahlung aufgeteilt wird, und meidet Nodes, die wiederholt fehlschlagen; die Routensuche lernt aus dem Ergebnis früherer Zahlungen.
+- Der Weiterleitungsverlauf zeigt, warum eine Weiterleitung mangels Liquidität oder HTLC-Plätzen fehlschlug.
+- Korrekturen an Splicing, Dual Funding, Angeboten, onchaind und der Straftransaktion für Watchtower sowie gegen mehrere Abstürze.
+- Aktualisiert Sling auf 4.3.4, mit Korrekturen an Rebalancing-Jobs und deren Statistiken. Gespeicherte Limits von 20 Hops werden auf 19 gesenkt, damit Platz für den Rückweg bleibt.
+- Die Kanaldatenbank wird aktualisiert. StartOS kann danach nicht auf eine ältere Version zurückwechseln.`,
+    pl_PL: `Aktualizuje Core Lightning do ${upstreamRelease}.
 
-- Jeśli Twoja instalacja nadal używa runy administracyjnej bez ograniczeń, Core Lightning zastąpi ją przy uruchomieniu. Uruchom ponownie RTL i połącz ponownie portfele korzystające z tej runy przez **Pokaż połączenie CLNrest**. Jeśli używasz już runy administracyjnej z ograniczeniami, ponowne łączenie nie jest konieczne.
-- Jeśli własna runa korzysta z uprawnienia \`listclnrest-notifications\` do odbierania powiadomień CLNrest, użyj akcji **Utwórz runę**, aby utworzyć nową runę z uprawnieniem \`clnrest-notifications\` zamiast niego. Zachowaj pozostałe ograniczenia i połącz klienta z nową runą.`,
-    fr_FR: `Met à jour Core Lightning vers ${upstreamRelease}, une version de sécurité qui corrige les runes et CLNrest, le splicing, le double financement, les offres BOLT12, xpay, onchaind et la transaction de pénalité du watchtower, ainsi que plusieurs plantages qu’un pair peut provoquer.
+- xpay ogranicza liczbę części, na które dzielona jest płatność, i omija węzły, które wielokrotnie zawodzą, a wyszukiwanie tras uczy się na wynikach wcześniejszych płatności.
+- Historia przekazań pokazuje, dlaczego przekazanie nie powiodło się z braku płynności lub miejsc na HTLC.
+- Poprawki w splicingu, podwójnym finansowaniu, ofertach, onchaind i transakcji karnej watchtowera oraz chroniące przed kilkoma awariami.
+- Aktualizuje Sling do 4.3.4, z poprawkami zadań rebalansowania i ich statystyk. Zapisane limity 20 przeskoków zmieniają się na 19, aby uwzględnić przeskok powrotny.
+- Baza danych kanałów zostaje zaktualizowana. Po tej aktualizacji StartOS nie może wrócić do wcześniejszej wersji.`,
+    fr_FR: `Met à jour Core Lightning vers ${upstreamRelease}.
 
-- Si votre installation utilise encore une rune d’administration sans restriction, Core Lightning la remplace au démarrage. Redémarrez RTL et reconnectez les portefeuilles concernés via **Afficher la connexion CLNrest**. Si vous utilisez déjà la rune d’administration restreinte, aucune reconnexion n’est nécessaire.
-- Si une rune personnalisée utilise \`listclnrest-notifications\` pour les notifications CLNrest, utilisez **Créer une rune** pour émettre une nouvelle rune qui autorise \`clnrest-notifications\` à la place. Conservez les autres restrictions et reconnectez le client avec la nouvelle rune.`,
+- xpay limite le nombre de parties d’un paiement et évite les nœuds qui échouent à répétition, et la recherche d’itinéraires tient compte du résultat des paiements précédents.
+- L’historique des transferts indique pourquoi un transfert a échoué faute de liquidité ou d’emplacements HTLC.
+- Corrections du splicing, du double financement, des offres, d’onchaind et de la transaction de pénalité du watchtower, ainsi que de plusieurs plantages.
+- Met à jour Sling vers 4.3.4, avec des corrections des tâches de rééquilibrage et de leurs statistiques. Les limites enregistrées de 20 sauts passent à 19 pour laisser une place au saut de retour.
+- La base de données des canaux est mise à niveau. StartOS ne peut pas revenir à une version antérieure après cette mise à jour.`,
   },
   migrations: {
-    up: async () => {},
+    up: async ({ effects }) => capLegacySlingHopLimits(effects),
     down: IMPOSSIBLE,
   },
 })

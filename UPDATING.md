@@ -1,6 +1,6 @@
 # Updating the upstream version
 
-Core Lightning is built from a custom `Dockerfile` (the `lightning` image) that unpacks upstream's signed release tarball onto a `debian:bookworm-slim` base, plus a sidecar `ui` image pulled by tag. Several upstream components feed into the build, and a bump usually touches more than one.
+Core Lightning uses a custom `Dockerfile` (the `lightning` image) built from upstream's signed release artifacts on a `debian:bookworm-slim` base, plus a sidecar `ui` image pulled by tag. Several upstream components feed into the build, and a bump usually touches more than one.
 
 ## Determining the upstream version
 
@@ -9,7 +9,7 @@ For each independent upstream source below: a link to its canonical repo, one co
 ### lightningd
 
 - Upstream: [ElementsProject/lightning](https://github.com/ElementsProject/lightning).
-- **Take lightningd from the release tarballs, not the `elementsproject/lightningd` Docker image.** The tarballs are covered by a GPG-signed checksum manifest; the images carry no signature or provenance, so a tag or digest pin only fixes whichever artifact it captured.
+- **Take lightningd from the signed release artifacts, not the `elementsproject/lightningd` Docker image.** Use the static tarballs unless the package needs to patch the source zip. The artifacts are covered by a GPG-signed checksum manifest; a Docker tag or digest does not establish provenance.
 - Latest release tag:
   ```sh
   gh release view -R ElementsProject/lightning --json tagName -q .tagName
@@ -96,8 +96,8 @@ For lightningd and every plugin, read the release's new RPC methods against `adm
 
 ### lightningd
 
-- Update `CLN_VERSION` and both `CLN_SHA256_*` args in the `lightningd-tarball` stage of `Dockerfile`, taking the hashes from the GPG-verified `SHA256SUMS` for the `Ubuntu-22.04` tarballs. That build's glibc runs on the bookworm final stage, which is what every other binary in the image is compiled against — check that still holds if you move to a different tarball.
-- **If the release has no arm64 tarball**, arm64 builds from source: set `CLN_SRC_SHA256` to the manifest's hash for `clightning-<tag>.zip`, leave `CLN_SHA256_ARM64` empty, and point `lightningd-dist-arm64` at `lightningd-source`. When arm64 tarballs are published again, fill in `CLN_SHA256_ARM64` and point it back at `lightningd-tarball`.
+- Update `CLN_VERSION` and both `CLN_SHA256_*` args in the `lightningd-tarball` stage of `Dockerfile`, taking the hashes from the GPG-verified `SHA256SUMS` for the `static-amd64` and `static-arm64` tarballs. They are statically linked, so they need no runtime library from the bookworm final stage — check that still holds if upstream changes how it builds them.
+- Pin `CLN_SRC_SHA256` to the same manifest's hash for `clightning-<tag>.zip`. Use `lightningd-source` for any architecture missing a tarball or while the [lightningd patch](patches/README.md#lightningd) is needed. Otherwise point the architecture at `lightningd-tarball`.
 
 ### bitcoin-cli
 
