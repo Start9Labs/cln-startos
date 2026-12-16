@@ -161,8 +161,14 @@ RUN set -eu; \
     tar -xf "$TARBALL" "bitcoin-${BITCOIN_VERSION}/bin/bitcoin-cli"; \
     install -m 755 "bitcoin-${BITCOIN_VERSION}/bin/bitcoin-cli" /usr/bin/bitcoin-cli
 
-# watchtower-client requires the system CA store.
-# libpq5 and libsodium23 are required by the source build.
+# Final stage - simplified
+#
+# `ca-certificates` is load-bearing: the slim base carries no CA store, and none
+# of the -dev packages below pull one in. Without it watchtower-client cannot
+# build an HTTPS client, so no tower ever registers (see README.md).
+#
+# `libpq5` and `libsodium23` are runtime deps of a `lightningd-source` build;
+# the release tarballs are static.
 FROM debian:bookworm-slim AS final
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
