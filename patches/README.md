@@ -1,9 +1,14 @@
 # Carried patches
 
-Deltas applied to the `rust-teos` submodule at build time, in filename order, by the
-`patch -p1 --forward --fuzz=0` step in the [Dockerfile](../Dockerfile). A patch whose context a
-submodule bump changed, or that the new pin already contains, fails the build. Retire it then;
-never loosen the flags.
+The [Dockerfile](../Dockerfile) applies patches with `patch -p1 --forward --fuzz=0`.
+Root patches apply to the `rust-teos` submodule; `lightningd/` patches apply to the signed CLN source release.
+
+## lightningd
+
+**Retire when:** the signed binary releases prevent rune holders from invoking the wallet's
+block-watcher callbacks. Drop the patch and both Dockerfile steps that use it, then restore
+`lightningd-tarball` for each published architecture in the same change. Rune authorization
+covers credentials issued before an upgrade or recovered from backups.
 
 ## 0001 — don't panic on duplicate appointment receipts
 

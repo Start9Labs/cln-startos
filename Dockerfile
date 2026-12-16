@@ -113,8 +113,7 @@ RUN set -eu; \
     mkdir -p /dist/usr/local; \
     tar -xf "$TARBALL" -C /dist/usr/local --strip-components=2
 
-# lightningd built from the release's source zip, for an arch upstream
-# published no tarball for. The hash is from the same signed SHA256SUMS.
+# The source zip is pinned by the same signed SHA256SUMS as the tarballs.
 FROM rust-base AS lightningd-source
 ARG CLN_VERSION
 ARG CLN_SRC_SHA256=80e242cd263de80957c1f4f74c21075db15aa2ea3dc64042fa6cb682f02064ac
@@ -122,6 +121,7 @@ RUN apt-get update -qq && \
     apt-get install -qq -y --no-install-recommends \
     libsodium-dev libsqlite3-dev zlib1g-dev python3-mako lowdown unzip && \
     rm -rf /var/lib/apt/lists/*
+COPY patches/lightningd/0001-keep-watchman-callbacks-local.patch /tmp/
 WORKDIR /tmp
 RUN set -eu; \
     ZIP="clightning-${CLN_VERSION}.zip"; \
@@ -129,11 +129,13 @@ RUN set -eu; \
     echo "${CLN_SRC_SHA256}  ${ZIP}" | sha256sum -c -; \
     unzip -q "$ZIP"; \
     cd "clightning-${CLN_VERSION}"; \
+    patch -p1 --forward --fuzz=0 </tmp/0001-keep-watchman-callbacks-local.patch; \
     ./configure --prefix=/usr/local --disable-valgrind; \
     make -j"$(nproc)" install-program DESTDIR=/dist RUST_PROFILE=release VERSION="${CLN_VERSION}"
 
-FROM lightningd-tarball AS lightningd-dist-amd64
-FROM lightningd-tarball AS lightningd-dist-arm64
+# Both architectures need the rune authorization patch until upstream ships it.
+FROM lightningd-source AS lightningd-dist-amd64
+FROM lightningd-source AS lightningd-dist-arm64
 FROM lightningd-dist-${TARGETARCH} AS lightningd-dist
 
 # bitcoin-cli, which CLN's own plugin-bcli and our check-synced health check
@@ -159,14 +161,8 @@ RUN set -eu; \
     tar -xf "$TARBALL" "bitcoin-${BITCOIN_VERSION}/bin/bitcoin-cli"; \
     install -m 755 "bitcoin-${BITCOIN_VERSION}/bin/bitcoin-cli" /usr/bin/bitcoin-cli
 
-# Final stage - simplified
-#
-# `ca-certificates` is load-bearing: the slim base carries no CA store, and none
-# of the -dev packages below pull one in. Without it watchtower-client cannot
-# build an HTTPS client, so no tower ever registers (see README.md).
-#
-# `libpq5` and `libsodium23` are runtime deps of a `lightningd-source` build;
-# the release tarballs are static.
+# watchtower-client requires the system CA store.
+# libpq5 and libsodium23 are required by the source build.
 FROM debian:bookworm-slim AS final
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \

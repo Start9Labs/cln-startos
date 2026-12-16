@@ -1,0 +1,31 @@
+diff --git a/lightningd/runes.c b/lightningd/runes.c
+--- a/lightningd/runes.c
++++ b/lightningd/runes.c
+@@ -1032,6 +1032,16 @@ static const char *canonical_method(const char *method)
+ 	return method;
+ }
+ 
++/* The wallet trusts watchman callbacks to originate from its local backend. */
++static bool is_watchman_callback(const char *method)
++{
++	return method && (streq(method, "watch_found")
++			  || streq(method, "watch_revert")
++			  || streq(method, "block_processed")
++			  || streq(method, "revert_block_processed")
++			  || streq(method, "chaininfo"));
++}
++
+ static struct command_result *json_checkrune(struct command *cmd,
+ 						 const char *buffer,
+ 						 const jsmntok_t *obj UNNEEDED,
+@@ -1069,6 +1079,10 @@ static struct command_result *json_checkrune(struct command *cmd,
+ 		return command_fail(cmd, RUNE_NOT_AUTHORIZED, "Not authorized: %s", err);
+ 	}
+ 
++	if (is_watchman_callback(cinfo.method))
++		return command_fail(cmd, RUNE_NOT_PERMITTED,
++				    "Not permitted: watchman callbacks are local-only");
++
+ 	err = rune_test(tmpctx, cmd->ld->runes->master, ras->rune, check_condition, &cinfo);
+ 	strmap_clear(&cinfo.cached_params);
+ 

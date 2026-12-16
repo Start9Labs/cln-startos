@@ -82,11 +82,6 @@ export const adminDeniedMethods = [
   'getlog',
   'clnrest-register-path',
   'reckless',
-  'watch_found',
-  'watch_revert',
-  'block_processed',
-  'revert_block_processed',
-  'chaininfo',
 ]
 const adminConditions = adminDeniedMethods.map((method) => `method/${method}`)
 export const adminRestrictions = adminConditions.map((condition) => [condition])
