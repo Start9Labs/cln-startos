@@ -1,50 +1,39 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
-import { capLegacySlingHopLimits } from '../fileModels/config'
 
 const upstreamRelease =
-  '[26.12](https://github.com/ElementsProject/lightning/releases/tag/v26.12)'
+  '[26.12.1](https://github.com/ElementsProject/lightning/releases/tag/v26.12.1)'
 
 export const current = VersionInfo.of({
-  version: '26.12:0',
+  version: '26.12.1:0',
   releaseNotes: {
     en_US: `Updates Core Lightning to ${upstreamRelease}.
 
-- xpay limits how many parts a payment is split into and avoids nodes that keep failing, and route finding learns from the outcome of earlier payments.
-- Forwarding history shows why a forward failed for lack of liquidity or HTLC slots.
-- Fixes in splicing, dual funding, offers, onchaind and the watchtower penalty transaction, and against several crashes.
-- Updates Sling to 4.3.4, with fixes to rebalancing jobs and their statistics. Saved hop limits of 20 change to 19 to leave room for the return hop.
-- The channel database is upgraded. StartOS cannot downgrade this update.`,
+- Fixes Core Lightning using a huge amount of memory and CPU and no longer responding after a restart, on nodes with a recently closed channel still being resolved on chain. An affected node recovers on its first start after this update.
+- Recovers from a chain reorganization that happens while a closed channel's on-chain resolution is replayed.
+- Fixes a channel staying stuck waiting for lockin when the peer confirms it after a restart. A channel already stuck this way recovers on its next start.`,
     es_ES: `Actualiza Core Lightning a ${upstreamRelease}.
 
-- xpay limita en cuántas partes se divide un pago y evita los nodos que fallan repetidamente, y la búsqueda de rutas aprende del resultado de pagos anteriores.
-- El historial de reenvíos muestra por qué un reenvío falló por falta de liquidez o de espacios para HTLC.
-- Correcciones en el splicing, la financiación dual, las ofertas, onchaind y la transacción de penalización del watchtower, y contra varios fallos.
-- Actualiza Sling a 4.3.4, con correcciones en los trabajos de reequilibrio y sus estadísticas. Los límites guardados de 20 saltos pasan a 19 para dejar espacio para el salto de vuelta.
-- Se actualiza la base de datos de canales. StartOS no puede volver a una versión anterior tras esta actualización.`,
+- Corrige que Core Lightning usara una cantidad enorme de memoria y CPU y dejara de responder tras un reinicio, en nodos con un canal cerrado recientemente que aún se está resolviendo en cadena. Un nodo afectado se recupera en su primer arranque tras esta actualización.
+- Se recupera de una reorganización de la cadena que ocurra mientras se reproduce la resolución en cadena de un canal cerrado.
+- Corrige que un canal quedara atascado esperando el lockin cuando el par lo confirma tras un reinicio. Un canal ya atascado así se recupera en su próximo arranque.`,
     de_DE: `Aktualisiert Core Lightning auf ${upstreamRelease}.
 
-- xpay begrenzt, in wie viele Teile eine Zahlung aufgeteilt wird, und meidet Nodes, die wiederholt fehlschlagen; die Routensuche lernt aus dem Ergebnis früherer Zahlungen.
-- Der Weiterleitungsverlauf zeigt, warum eine Weiterleitung mangels Liquidität oder HTLC-Plätzen fehlschlug.
-- Korrekturen an Splicing, Dual Funding, Angeboten, onchaind und der Straftransaktion für Watchtower sowie gegen mehrere Abstürze.
-- Aktualisiert Sling auf 4.3.4, mit Korrekturen an Rebalancing-Jobs und deren Statistiken. Gespeicherte Limits von 20 Hops werden auf 19 gesenkt, damit Platz für den Rückweg bleibt.
-- Die Kanaldatenbank wird aktualisiert. StartOS kann danach nicht auf eine ältere Version zurückwechseln.`,
+- Behebt, dass Core Lightning nach einem Neustart enorm viel Speicher und CPU verbrauchte und nicht mehr reagierte, auf Nodes mit einem kürzlich geschlossenen Kanal, der noch on-chain abgewickelt wird. Ein betroffener Node erholt sich beim ersten Start nach diesem Update.
+- Erholt sich von einer Chain-Reorganisation, die während der Wiederholung der On-Chain-Abwicklung eines geschlossenen Kanals auftritt.
+- Behebt, dass ein Kanal beim Warten auf das Lockin hängen blieb, wenn die Gegenseite ihn nach einem Neustart bestätigt. Ein bereits so hängender Kanal erholt sich beim nächsten Start.`,
     pl_PL: `Aktualizuje Core Lightning do ${upstreamRelease}.
 
-- xpay ogranicza liczbę części, na które dzielona jest płatność, i omija węzły, które wielokrotnie zawodzą, a wyszukiwanie tras uczy się na wynikach wcześniejszych płatności.
-- Historia przekazań pokazuje, dlaczego przekazanie nie powiodło się z braku płynności lub miejsc na HTLC.
-- Poprawki w splicingu, podwójnym finansowaniu, ofertach, onchaind i transakcji karnej watchtowera oraz chroniące przed kilkoma awariami.
-- Aktualizuje Sling do 4.3.4, z poprawkami zadań rebalansowania i ich statystyk. Zapisane limity 20 przeskoków zmieniają się na 19, aby uwzględnić przeskok powrotny.
-- Baza danych kanałów zostaje zaktualizowana. Po tej aktualizacji StartOS nie może wrócić do wcześniejszej wersji.`,
+- Naprawia zużywanie przez Core Lightning ogromnej ilości pamięci i CPU oraz brak odpowiedzi po ponownym uruchomieniu na węzłach z niedawno zamkniętym kanałem, który wciąż jest rozliczany w łańcuchu. Węzeł, którego to dotyczy, wraca do normy przy pierwszym uruchomieniu po tej aktualizacji.
+- Obsługuje reorganizację łańcucha, która nastąpi podczas odtwarzania rozliczenia zamkniętego kanału w łańcuchu.
+- Naprawia kanał zawieszony w oczekiwaniu na lockin, gdy druga strona potwierdzi go po ponownym uruchomieniu. Kanał już zawieszony w ten sposób wraca do normy przy następnym uruchomieniu.`,
     fr_FR: `Met à jour Core Lightning vers ${upstreamRelease}.
 
-- xpay limite le nombre de parties d’un paiement et évite les nœuds qui échouent à répétition, et la recherche d’itinéraires tient compte du résultat des paiements précédents.
-- L’historique des transferts indique pourquoi un transfert a échoué faute de liquidité ou d’emplacements HTLC.
-- Corrections du splicing, du double financement, des offres, d’onchaind et de la transaction de pénalité du watchtower, ainsi que de plusieurs plantages.
-- Met à jour Sling vers 4.3.4, avec des corrections des tâches de rééquilibrage et de leurs statistiques. Les limites enregistrées de 20 sauts passent à 19 pour laisser une place au saut de retour.
-- La base de données des canaux est mise à niveau. StartOS ne peut pas revenir à une version antérieure après cette mise à jour.`,
+- Corrige une consommation énorme de mémoire et de CPU et l’absence de réponse de Core Lightning après un redémarrage, sur les nœuds ayant un canal récemment fermé encore en cours de règlement on-chain. Un nœud concerné se rétablit au premier démarrage après cette mise à jour.
+- Se rétablit après une réorganisation de la chaîne survenant pendant la relecture du règlement on-chain d’un canal fermé.
+- Corrige un canal resté bloqué en attente du lockin lorsque le pair le confirme après un redémarrage. Un canal déjà bloqué ainsi se rétablit à son prochain démarrage.`,
   },
   migrations: {
-    up: async ({ effects }) => capLegacySlingHopLimits(effects),
+    up: async ({ effects }) => {},
     down: IMPOSSIBLE,
   },
 })

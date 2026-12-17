@@ -1,4 +1,4 @@
-ARG CLN_VERSION=v26.12
+ARG CLN_VERSION=v26.12.1
 
 # Shared base with common dependencies
 FROM debian:bookworm-slim AS base
@@ -90,13 +90,13 @@ WORKDIR /tmp/xrebalance
 RUN cargo install --locked --path .
 
 # lightningd from the signed release tarballs. These hashes come from
-# SHA256SUMS-v26.12, GPG-verified against maintainer key
+# SHA256SUMS-v26.12.1, GPG-verified against maintainer key
 # 4E4A142F8BD3C38A56B362ED578CAC08472545C5.
 FROM base AS lightningd-tarball
 ARG TARGETARCH
 ARG CLN_VERSION
-ARG CLN_SHA256_AMD64=441a2b5fba5b5fd7e6e3e09ee55b697fa63108058a7f5e9ee206a2f1ae0f61d0
-ARG CLN_SHA256_ARM64=5ff315efad2821964199917ae166f7912cae7b863dd8d1782294f63ec6ee80a7
+ARG CLN_SHA256_AMD64=127482f4594190bb2ba5665d9d5aa261689e942cd58c104e0522c7ee118328e5
+ARG CLN_SHA256_ARM64=dcfd251bcc13aa22448eaa7bc5fc7d773494ee1018721fa04a1f4a1c6d1b0e39
 RUN apt-get update -qq && \
     apt-get install -qq -y --no-install-recommends ca-certificates xz-utils && \
     rm -rf /var/lib/apt/lists/*
@@ -116,7 +116,7 @@ RUN set -eu; \
 # The source zip is pinned by the same signed SHA256SUMS as the tarballs.
 FROM rust-base AS lightningd-source
 ARG CLN_VERSION
-ARG CLN_SRC_SHA256=80e242cd263de80957c1f4f74c21075db15aa2ea3dc64042fa6cb682f02064ac
+ARG CLN_SRC_SHA256=3e6e5b140a00dcdfe8f9665501d5bb1104d1e3b8d702837b5ee899ee4f786830
 RUN apt-get update -qq && \
     apt-get install -qq -y --no-install-recommends \
     libsodium-dev libsqlite3-dev zlib1g-dev python3-mako lowdown unzip && \
