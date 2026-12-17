@@ -35,7 +35,7 @@
 
 ## Image and Container Runtime
 
-The node image is built here on slim Debian; the web UI image is pulled as published. Core Lightning comes from the signed release artifacts, not the `elementsproject/lightningd` image. The `lightningd-dist` stage picks binaries or source per architecture; 26.12 uses the signed source zip to carry the [rune authorization patch](patches/README.md#lightningd). Both stages pin checksums from the release's signed manifest. `bitcoin-cli` is pinned and checksummed the same way in the `bitcoin-cli` stage, because `plugin-bcli` and the `check-synced` health check both exec it.
+The node image is built here on slim Debian; the web UI image is pulled as published. Core Lightning comes from the signed release artifacts, not the `elementsproject/lightningd` image. The `lightningd-dist` stage picks binaries or source per architecture; 26.12.1 uses the signed source zip to carry the [rune authorization patch](patches/README.md#lightningd). Both stages pin checksums from the release's signed manifest. `bitcoin-cli` is pinned and checksummed the same way in the `bitcoin-cli` stage, because `plugin-bcli` and the `check-synced` health check both exec it.
 
 | Property      | Value                                                                                             |
 | ------------- | ------------------------------------------------------------------------------------------------- |
