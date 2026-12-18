@@ -491,7 +491,9 @@ export const main = sdk.setupMain(async ({ effects }) => {
           if (getinfoRes.exitCode !== 0) {
             return {
               result: 'failure',
-              message: `Error calling 'lightning-cli getinfo': ${String(getinfoRes.stderr)}`,
+              message: i18n("Error calling 'lightning-cli getinfo': ${error}", {
+                error: String(getinfoRes.stderr),
+              }),
             }
           }
 
@@ -505,7 +507,10 @@ export const main = sdk.setupMain(async ({ effects }) => {
           } catch {
             return {
               result: 'failure',
-              message: `'lightning-cli getinfo' returned unparseable output: ${String(getinfoRes.stdout)}`,
+              message: i18n(
+                "'lightning-cli getinfo' returned unparseable output: ${output}",
+                { output: String(getinfoRes.stdout) },
+              ),
             }
           }
           const {
@@ -522,8 +527,9 @@ export const main = sdk.setupMain(async ({ effects }) => {
           } else if (warning_lightningd_sync) {
             if (!bitcoind) {
               return {
-                message:
+                message: i18n(
                   'Lightningd is still loading latest blocks, but bitcoind is not yet reachable over the bridge',
+                ),
                 result: 'loading',
               }
             }
@@ -546,7 +552,13 @@ export const main = sdk.setupMain(async ({ effects }) => {
               }
             }
             return {
-              message: `Catching up to blocks from bitcoind. This may take several hours. Progress: ${blockheight} of ${String(bitcoinGetblockcount.stdout)}`,
+              message: i18n(
+                'Catching up to blocks from bitcoind. This may take several hours. Progress: ${height} of ${total}',
+                {
+                  height: String(blockheight),
+                  total: String(bitcoinGetblockcount.stdout).trim(),
+                },
+              ),
               result: 'loading',
             }
           }

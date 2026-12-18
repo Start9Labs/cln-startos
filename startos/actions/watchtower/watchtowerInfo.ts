@@ -67,7 +67,7 @@ export const watchtowerInfo = sdk.Action.withoutInput(
       const watchtowerUrls: T.ActionResultMember[] =
         watchtowerAddresses?.map((tower, idx) => {
           return {
-            name: `Tower #${idx + 1}`,
+            name: i18n('Tower #${index}', { index: String(idx + 1) }),
             description: i18n(
               'Share this Watchtower Server URI to allow other CLN nodes to register their watchtower clients with your watchtower',
             ),
