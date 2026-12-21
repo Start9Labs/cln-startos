@@ -98,6 +98,9 @@ export function decodeRune(rune: string) {
   return id === undefined ? null : { id, conditions: conditions.join('&') }
 }
 
+/** Host path of the rune dependents mount as `public/invoice`. */
+export const invoiceRuneFile = '/media/startos/volumes/public/invoice/rune'
+
 /** Host path of the rune dependents mount as `public/payments`. */
 export const paymentsRuneFile = '/media/startos/volumes/public/payments/rune'
 

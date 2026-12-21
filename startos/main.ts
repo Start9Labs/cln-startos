@@ -47,6 +47,7 @@ import {
   grpcCertFiles,
   grpcPort,
   invoiceRestrictions,
+  invoiceRuneFile,
   lightningCli,
   mainMounts,
   paymentsRestrictions,
@@ -422,6 +423,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
             const rune = await createrune(restrictions)
             await exportFile(file, (tmp) => writeFile(tmp, rune))
           }
+          await exportRune(invoiceRuneFile, 'invoice', invoiceRestrictions)
           await exportRune(paymentsRuneFile, 'listfunds', paymentsRestrictions)
           await exportRune(readonlyRuneFile, 'getinfo', readonlyRestrictions)
           return null

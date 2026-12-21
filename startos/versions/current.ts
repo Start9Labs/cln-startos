@@ -1,18 +1,18 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '26.12.1:1',
+  version: '26.12.1:2',
   releaseNotes: {
     en_US:
-      'Translates the Synced health check while Core Lightning catches up to Bitcoin, and the node and watchtower URI labels.',
+      'Other services on this server can now connect to Core Lightning with a credential that can create and look up invoices but cannot spend.',
     es_ES:
-      'Traduce la comprobación de estado Sincronizado mientras Core Lightning se pone al día con Bitcoin, y las etiquetas de los URI del nodo y del watchtower.',
+      'Otros servicios de este servidor ya pueden conectarse a Core Lightning con una credencial que permite crear y consultar facturas, pero no gastar.',
     de_DE:
-      'Übersetzt die Statusprüfung „Synchronisiert“, während Core Lightning zu Bitcoin aufholt, sowie die Bezeichnungen der Node- und Watchtower-URIs.',
+      'Andere Dienste auf diesem Server können sich jetzt mit Zugangsdaten mit Core Lightning verbinden, die Rechnungen erstellen und abfragen, aber nichts ausgeben können.',
     pl_PL:
-      'Tłumaczy kontrolę stanu Zsynchronizowany, gdy Core Lightning nadrabia zaległości względem Bitcoin, oraz etykiety URI węzła i watchtowera.',
+      'Inne usługi na tym serwerze mogą teraz łączyć się z Core Lightning za pomocą poświadczenia, które pozwala tworzyć i sprawdzać faktury, ale nie wydawać środków.',
     fr_FR:
-      'Traduit la vérification d’état Synchronisé pendant que Core Lightning rattrape Bitcoin, ainsi que les libellés des URI du nœud et du watchtower.',
+      'Les autres services de ce serveur peuvent désormais se connecter à Core Lightning avec un identifiant qui permet de créer et de consulter des factures, mais pas de dépenser.',
   },
   migrations: {
     up: async ({ effects }) => {},
