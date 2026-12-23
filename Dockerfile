@@ -48,7 +48,7 @@ RUN set -eu; \
     TARBALL="sling-${SLING_VERSION}-${SLING_ARCH}-linux-gnu.tar.gz"; \
     curl -fsSLO "https://github.com/daywalker90/sling/releases/download/${SLING_VERSION}/${TARBALL}"; \
     echo "${SHA}  ${TARBALL}" | sha256sum -c -; \
-    tar -xzf "$TARBALL" -C /usr/local/bin/; \
+    tar --no-same-owner -xzf "$TARBALL" -C /usr/local/bin/; \
     rm "$TARBALL"
 
 # Rust toolchain, shared by rust-teos, xrebalance and the lightningd source build
@@ -69,7 +69,7 @@ RUN apt-get update -qq && \
     curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y && \
     rustup toolchain install stable --component rustfmt --allow-downgrade && \
     curl -fsSLO --retry 3 https://github.com/protocolbuffers/protobuf/releases/download/v${PROTOBUF_VERSION}/protobuf-all-${PROTOBUF_VERSION}.tar.gz && \
-    tar -xzf protobuf-all-${PROTOBUF_VERSION}.tar.gz && \
+    tar --no-same-owner -xzf protobuf-all-${PROTOBUF_VERSION}.tar.gz && \
     cp -r protobuf-${PROTOBUF_VERSION}/src/google /usr/local/include/ && \
     rm -rf protobuf*
 
@@ -111,7 +111,7 @@ RUN set -eu; \
     curl -fsSLO "https://github.com/ElementsProject/lightning/releases/download/${CLN_VERSION}/${TARBALL}"; \
     echo "${SHA}  ${TARBALL}" | sha256sum -c -; \
     mkdir -p /dist/usr/local; \
-    tar -xf "$TARBALL" -C /dist/usr/local --strip-components=2
+    tar --no-same-owner -xf "$TARBALL" -C /dist/usr/local --strip-components=2
 
 # The source zip is pinned by the same signed SHA256SUMS as the tarballs.
 FROM rust-base AS lightningd-source
@@ -158,7 +158,7 @@ RUN set -eu; \
     TARBALL="bitcoin-${BITCOIN_VERSION}-${ARCH}-linux-gnu.tar.gz"; \
     curl -fsSLO "https://bitcoincore.org/bin/bitcoin-core-${BITCOIN_VERSION}/${TARBALL}"; \
     echo "${SHA}  ${TARBALL}" | sha256sum -c -; \
-    tar -xf "$TARBALL" "bitcoin-${BITCOIN_VERSION}/bin/bitcoin-cli"; \
+    tar --no-same-owner -xf "$TARBALL" "bitcoin-${BITCOIN_VERSION}/bin/bitcoin-cli"; \
     install -m 755 "bitcoin-${BITCOIN_VERSION}/bin/bitcoin-cli" /usr/bin/bitcoin-cli
 
 # Final stage - simplified
