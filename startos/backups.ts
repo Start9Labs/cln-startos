@@ -1,26 +1,32 @@
 import { copyFile } from 'fs/promises'
+import { posix } from 'node:path'
 import {
   prepareEmergencyRecovery,
   requestReplicaRestore,
 } from './actions/restoreDatabase'
 import { channelDbBackupExclusions } from './channelDatabase'
+import { clnConfig } from './fileModels/config'
+import { configJson } from './fileModels/config.json'
 import { storeJson } from './fileModels/store.json'
+import { teosToml } from './fileModels/teos.toml'
 import { i18n } from './i18n'
 import { sdk } from './sdk'
 
+const backupVolume = sdk.volumes.main
+
 export const { createBackup, restoreInit } = sdk.setupBackups(
   async ({ effects }) =>
-    sdk.Backups.ofVolumes('main')
+    sdk.Backups.ofVolumes(backupVolume.id)
       .setOptions({
         exclude: [
           ...channelDbBackupExclusions,
           'bitcoin/gossip_store',
           'data/app/application-cln.log',
           // Copies the SDK sets aside of config files it couldn't parse.
-          '/config.unparseable-*',
-          '/store.json.unparseable-*',
-          '/data/app/config.json.unparseable-*',
-          '/.teos/teos.toml.unparseable-*',
+          ...[clnConfig, storeJson, configJson, teosToml].map(
+            ({ path }) =>
+              `/${posix.relative(backupVolume.path, path)}.unparseable-*`,
+          ),
         ],
       })
       .setPostRestore(async (effects) => {
