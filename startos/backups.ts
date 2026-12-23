@@ -17,7 +17,10 @@ export const { createBackup, restoreInit } = sdk.setupBackups(
           'bitcoin/gossip_store',
           'data/app/application-cln.log',
           // Copies the SDK sets aside of config files it couldn't parse.
-          '*.unparseable-*',
+          '/config.unparseable-*',
+          '/store.json.unparseable-*',
+          '/data/app/config.json.unparseable-*',
+          '/.teos/teos.toml.unparseable-*',
         ],
       })
       .setPostRestore(async (effects) => {
