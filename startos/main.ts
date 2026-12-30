@@ -526,40 +526,39 @@ export const main = sdk.setupMain(async ({ effects }) => {
               message: i18n('Bitcoind is not up-to-date with network.'),
               result: 'loading',
             }
-          } else if (warning_lightningd_sync) {
-            if (!bitcoind) {
-              return {
-                message: i18n(
-                  'Lightningd is still loading latest blocks, but bitcoind is not yet reachable over the bridge',
-                ),
-                result: 'loading',
-              }
+          }
+          if (!bitcoind) {
+            return {
+              message: i18n('Bitcoin is not yet reachable over the bridge'),
+              result: 'loading',
             }
-            const bitcoinGetblockcount = await lightningSub.exec(
-              [
-                'bitcoin-cli',
-                `--rpcconnect=${bitcoind.host}`,
-                `--rpcport=${bitcoind.port}`,
-                `--rpccookiefile=${bitcoinDataDir}/${rpcCookieName}`,
-                'getblockcount',
-              ],
-              { abort: signal },
-            )
-            if (bitcoinGetblockcount.exitCode !== 0) {
-              return {
-                message: i18n(
-                  'Lightningd is still loading latest blocks from bitcoind, but bitcoin-cli failed to getblockcount from bitcoind',
-                ),
-                result: 'failure',
-              }
+          }
+          const blockcount = await lightningSub.exec(
+            [
+              'bitcoin-cli',
+              `--rpcconnect=${bitcoind.host}`,
+              `--rpcport=${bitcoind.port}`,
+              `--rpccookiefile=${bitcoinDataDir}/${rpcCookieName}`,
+              'getblockcount',
+            ],
+            { abort: signal },
+          )
+          if (blockcount.exitCode !== 0) {
+            return {
+              message: i18n(
+                'Cannot get the block height from Bitcoin: ${error}',
+                { error: String(blockcount.stderr).trim() },
+              ),
+              result: 'failure',
             }
+          }
+          const total = Number(blockcount.stdout)
+          // lightningd reports no warning when it loses bitcoind after syncing.
+          if (warning_lightningd_sync || total - blockheight > 2) {
             return {
               message: i18n(
                 'Catching up to blocks from bitcoind. This may take several hours. Progress: ${height} of ${total}',
-                {
-                  height: String(blockheight),
-                  total: String(bitcoinGetblockcount.stdout).trim(),
-                },
+                { height: String(blockheight), total: String(total) },
               ),
               result: 'loading',
             }
