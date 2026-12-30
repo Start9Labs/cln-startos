@@ -121,7 +121,7 @@ const dict = {
   'Whether the tower is reachable': 96,
 
   // main.ts (health check)
-  'Lightningd is still loading latest blocks from bitcoind, but bitcoin-cli failed to getblockcount from bitcoind': 97,
+  'Cannot get the block height from Bitcoin: ${error}': 97,
 
   // actions/rescanBlockchain.ts (InputSpec fields)
   'Depth (or Blockheight if prefixed with a hyphen)': 98,
@@ -451,7 +451,7 @@ const dict = {
   // main.ts (check-synced)
   "Error calling 'lightning-cli getinfo': ${error}": 423,
   "'lightning-cli getinfo' returned unparseable output: ${output}": 424,
-  'Lightningd is still loading latest blocks, but bitcoind is not yet reachable over the bridge': 425,
+  'Bitcoin is not yet reachable over the bridge': 425,
   'Catching up to blocks from bitcoind. This may take several hours. Progress: ${height} of ${total}': 426,
 
   // actions/nodeInfo.ts, actions/watchtower/watchtowerInfo.ts

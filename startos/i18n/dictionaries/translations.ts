@@ -93,7 +93,7 @@ export default {
     94: 'Altura de bloque cuando expirará la suscripción',
     95: 'Estado',
     96: 'Si la torre es accesible',
-    97: 'Lightningd todavía está cargando los últimos bloques de bitcoind, pero bitcoin-cli no pudo obtener el conteo de bloques de bitcoind',
+    97: 'No se puede obtener la altura de bloque de Bitcoin: ${error}',
 
     // actions/rescanBlockchain.ts (InputSpec fields)
     98: 'Profundidad (o altura de bloque si se prefija con un guion)',
@@ -402,7 +402,7 @@ export default {
     422: 'La interfaz RPC no está lista. Si la réplica en ${volume} es nueva o está desactualizada (su unidad se desconectó o se revocó su acceso mientras Core Lightning funcionaba, o el nodo funcionó con Réplica de la base de datos desactivada o en otro volumen), Core Lightning primero copia en ella toda la base de datos de canales, lo que puede tardar varios minutos.',
     423: "Error al llamar a 'lightning-cli getinfo': ${error}",
     424: "'lightning-cli getinfo' devolvió una salida no analizable: ${output}",
-    425: 'Lightningd aún está cargando los últimos bloques, pero bitcoind todavía no es accesible a través del puente',
+    425: 'Bitcoin todavía no es accesible a través del puente',
     426: 'Poniéndose al día con los bloques de bitcoind. Esto puede tardar varias horas. Progreso: ${height} de ${total}',
     427: 'URI n.º ${index}',
     428: 'Torre n.º ${index}',
@@ -499,7 +499,7 @@ export default {
     94: 'Blockhöhe, wenn das Abonnement abläuft',
     95: 'Status',
     96: 'Ob der Turm erreichbar ist',
-    97: 'Lightningd lädt noch die neuesten Blöcke von bitcoind, aber bitcoin-cli konnte die Blockanzahl von bitcoind nicht abrufen',
+    97: 'Blockhöhe konnte nicht von Bitcoin abgerufen werden: ${error}',
 
     // actions/rescanBlockchain.ts (InputSpec fields)
     98: 'Tiefe (oder Blockhöhe mit vorangestelltem Bindestrich)',
@@ -808,7 +808,7 @@ export default {
     422: 'Die RPC-Schnittstelle ist nicht bereit. Ist das Replikat auf ${volume} neu oder veraltet (sein Laufwerk wurde getrennt oder der Zugriff entzogen, während Core Lightning lief, oder der Node lief mit ausgeschaltetem oder auf ein anderes Volume gesetztem Datenbankreplikat), kopiert Core Lightning zuerst die gesamte Kanaldatenbank dorthin, was einige Minuten dauern kann.',
     423: "Fehler beim Aufruf von 'lightning-cli getinfo': ${error}",
     424: "'lightning-cli getinfo' lieferte eine nicht auswertbare Ausgabe: ${output}",
-    425: 'Lightningd lädt noch die neuesten Blöcke, aber bitcoind ist über die Bridge noch nicht erreichbar',
+    425: 'Bitcoin ist über die Bridge noch nicht erreichbar',
     426: 'Blöcke von bitcoind werden nachgeholt. Dies kann mehrere Stunden dauern. Fortschritt: ${height} von ${total}',
     427: 'URI Nr. ${index}',
     428: 'Turm Nr. ${index}',
@@ -905,7 +905,7 @@ export default {
     94: 'Wysokość bloku, gdy subskrypcja wygaśnie',
     95: 'Status',
     96: 'Czy wieża jest osiągalna',
-    97: 'Lightningd wciąż ładuje najnowsze bloki z bitcoind, ale bitcoin-cli nie udało się uzyskać liczby bloków z bitcoind',
+    97: 'Nie można pobrać wysokości bloku z Bitcoina: ${error}',
 
     // actions/rescanBlockchain.ts (InputSpec fields)
     98: 'Głębokość (lub wysokość bloku z prefiksem myślnika)',
@@ -1214,7 +1214,7 @@ export default {
     422: 'Interfejs RPC nie jest gotowy. Jeśli replika na ${volume} jest nowa lub nieaktualna (jej dysk odłączono lub cofnięto do niej dostęp podczas działania Core Lightning albo węzeł działał z Repliką bazy danych wyłączoną lub ustawioną na inny wolumin), Core Lightning najpierw kopiuje do niej całą bazę danych kanałów, co może potrwać kilka minut.',
     423: "Błąd wywołania 'lightning-cli getinfo': ${error}",
     424: "'lightning-cli getinfo' zwróciło nieczytelne dane wyjściowe: ${output}",
-    425: 'Lightningd wciąż wczytuje najnowsze bloki, ale bitcoind nie jest jeszcze osiągalny przez mostek',
+    425: 'Bitcoin nie jest jeszcze osiągalny przez mostek',
     426: 'Nadrabianie bloków z bitcoind. Może to potrwać kilka godzin. Postęp: ${height} z ${total}',
     427: 'URI nr ${index}',
     428: 'Wieża nr ${index}',
@@ -1311,7 +1311,7 @@ export default {
     94: "Hauteur de bloc à l'expiration de l'abonnement",
     95: 'Statut',
     96: 'Si la tour est accessible',
-    97: "Lightningd charge encore les derniers blocs depuis bitcoind, mais bitcoin-cli n'a pas pu obtenir le nombre de blocs depuis bitcoind",
+    97: 'Impossible d’obtenir la hauteur de bloc auprès de Bitcoin : ${error}',
 
     // actions/rescanBlockchain.ts (InputSpec fields)
     98: "Profondeur (ou hauteur de bloc si préfixé d'un tiret)",
@@ -1620,7 +1620,7 @@ export default {
     422: 'L’interface RPC n’est pas prête. Si la réplique sur ${volume} est nouvelle ou périmée (son disque a été déconnecté ou son accès révoqué pendant que Core Lightning tournait, ou le nœud a tourné avec la Réplique de la base de données désactivée ou réglée sur un autre volume), Core Lightning y copie d’abord toute la base de données des canaux, ce qui peut prendre plusieurs minutes.',
     423: "Erreur lors de l’appel de 'lightning-cli getinfo' : ${error}",
     424: "'lightning-cli getinfo' a renvoyé une sortie illisible : ${output}",
-    425: 'Lightningd charge encore les derniers blocs, mais bitcoind n’est pas encore joignable via le pont',
+    425: 'Bitcoin n’est pas encore joignable via le pont',
     426: 'Rattrapage des blocs depuis bitcoind. Cela peut prendre plusieurs heures. Progression : ${height} sur ${total}',
     427: 'URI n° ${index}',
     428: 'Tour n° ${index}',
